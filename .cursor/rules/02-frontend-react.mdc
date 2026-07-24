@@ -1,0 +1,22 @@
+---
+description: Best practices for ReactJS UI, Tailwind CSS, and API interaction
+globs: ["src/frontend/**/*"]
+alwaysApply: false
+---
+# ReactJS Frontend Standards
+
+## Tech Stack
+- Build Tool: Vite
+- UI Library: React 19+
+- Styling: Tailwind CSS
+- HTTP Client: Axios / Fetch API
+
+## Component Guidelines
+1. **Separation of Concerns**:
+   - UI Components (`components/`) must be presentationally pure where possible.
+   - Api calls must be encapsulated in dedicated service modules (`services/api.js`).
+2. **Error States**:
+   - Every async action (fetching, submitting) must explicitly handle: Loading, Success, Error states.
+   - Display actionable validation errors returned by backend (e.g., status transition rejections).
+3. **UI Responsiveness**:
+   - Mobile-first layouts with Tailwind utility classes.

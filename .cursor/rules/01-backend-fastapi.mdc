@@ -1,0 +1,50 @@
+---
+description: Standards for FastAPI, Pydantic v2, SQLAlchemy 2.0 Async, and PostgreSQL
+globs: ["src/backend/**/*.py"]
+alwaysApply: false
+---
+# FastAPI Backend & Database Standards
+
+## Tech Stack
+- Framework: FastAPI (Latest)
+- ORM: SQLAlchemy 2.0+ (Pure Async with `asyncpg`)
+- Schema Validation: Pydantic v2 (`BaseModel`, `Field`, `ConfigDict`)
+- Database: PostgreSQL 16+
+- Migrations: Alembic
+- Package manager: UV (`pyproject.toml` + `uv.lock`; `uv sync` / `uv run`)
+- Logging: structlog
+
+## Local Development Commands
+
+### Docker Compose (preferred full stack)
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+### UV on host (backend only)
+```bash
+cd src/backend
+uv sync
+uv run alembic upgrade head
+uv run -m app.db.seed
+uv run pytest -q
+uv run uvicorn main:app --reload
+```
+Do **not** document or use `pip install`, `python -m venv`, or `.venv/bin/python` for local workflows. Regenerate `requirements.txt` with `uv export --no-hashes --format requirements-txt -o requirements.txt` when dependencies change (assessment layout only).
+
+Inside Compose, `DATABASE_URL` must use hostname `postgres`. On the host, use `localhost`.
+
+## Architectural Standards
+1. **Async Engine & Session**:
+   - Use `create_async_engine` and `async_sessionmaker`.
+   - Never use sync DB operations.
+   - Set `expire_on_commit=False` on session maker.
+2. **Models & Schemas**:
+   - Explicitly separate SQLAlchemy ORM models (`app/models/`) from Pydantic schemas (`app/schemas/`).
+   - Standardize responses using Pydantic `model_config = ConfigDict(from_attributes=True)`.
+3. **Database Dependencies**:
+   - Inject DB session via FastAPI `Depends()` yielding `AsyncSession`.
+4. **Error Handling**:
+   - Use custom HTTP exceptions with detailed detail payloads.
+   - Standard error response format with `structlog` logger.

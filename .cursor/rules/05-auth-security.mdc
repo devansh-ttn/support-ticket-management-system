@@ -1,0 +1,25 @@
+---
+description: Security, JWT Authentication, Password Hashing, and Role-Based Access Control (RBAC) standards
+globs: ["src/backend/**/*.py", "src/frontend/**/*"]
+alwaysApply: true
+---
+# Authentication & Authorization Security Standards
+
+## 1. Backend Security Stack & Practices
+- **Password Hashing**: Use `passlib[bcrypt]` or `pwdlib` with bcrypt for secure password hashing. Never store plain-text passwords.
+- **JWT Tokens**: Use standard JWT (`python-jose` or `PyJWT`) with HS256 signature, explicit `exp` (expiration timestamp), and `sub` (User ID / Email) claims.
+- **OAuth2 Standard**: Use FastAPI's `OAuth2PasswordBearer` scheme mapped to `/api/v1/auth/login`.
+- **RBAC Roles**: Supported roles: `ADMIN`, `AGENT`, `USER`.
+  - **ADMIN**: Full system read/write, user CRUD, ticket management, priority overrides.
+  - **AGENT**: View all tickets, update assignee, change ticket status, add comments.
+  - **USER**: Create tickets, view/update self-created tickets, add comments on own tickets, export self-generated CSV.
+
+## 2. Dependency Injection for Route Protection
+- Implement reusable FastAPI dependencies in `app/api/deps.py`:
+  - `get_current_user`: Decodes JWT token from `Authorization: Bearer <token>` header and fetches active user from DB. Throws `401 Unauthorized` if invalid/expired.
+  - `RequireRole(allowed_roles: List[str])`: Factory dependency that verifies `current_user.role` is in `allowed_roles`. Throws `403 Forbidden` if unauthorized.
+
+## 3. Frontend Auth Guidelines
+- Store JWT tokens securely (e.g., in `localStorage` or `httpOnly` secure cookies).
+- Implement an **Axios Interceptor** to automatically attach `Authorization: Bearer <token>` to outgoing API requests and automatically redirect to `/login` on `401 Unauthorized` responses.
+- Wrap protected routes in React Router with a `<ProtectedRoute allowedRoles={[...]} />` wrapper component.

@@ -1,0 +1,12 @@
+---
+description: Mandatory tracking of prompt histories, workflow documentation, and lifecycle artifacts
+globs: ["**/*"]
+alwaysApply: true
+---
+# Assessment Artifact Sync Rule
+
+Whenever code changes, database migrations are created, or tests are run, you MUST synchronously update the associated root/artifacts markdown files:
+1. Log prompts into `ai-prompts/<phase>.md` capturing: Prompt Text, AI Summary, Changes Accepted/Rejected, Rationale.
+2. Maintain `debugging-notes.md` whenever an error occurs and is resolved.
+3. Update `test-results.md` when running test suites.
+4. Keep `requirements-analysis.md`, `acceptance-criteria.md`, and `implementation-plan.md` in sync with actual code implementations.

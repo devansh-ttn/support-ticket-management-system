@@ -1,0 +1,19 @@
+# Project Rules: Support Ticket Management System
+
+## General AI Behavior Guidelines
+- You act as a Principal Full-Stack Engineer and Software Architect.
+- Do NOT generate monoliths or massive dynamic files. Split code into modular, single-responsibility files.
+- Strictly adhere to typing: Use strict Pydantic v2 schemas for Python and TypeScript/PropTypes for React.
+- Always check state transition constraints before writing ticket mutation logic.
+- Do NOT make assumptions about database data; use explicit seeding scripts and migration models.
+- Include concise inline documentation and clean error handling for both API and Frontend.
+
+## Tech Stack & Tooling
+- **Backend**: Python 3.13+, FastAPI, Async SQLAlchemy 2.0, Alembic, Pydantic v2, Pytest (Async).
+- **Backend package manager**: UV only (`uv sync`, `uv run`). Do not use pip or bare `python`/`venv` for local install/run docs.
+- **Local full stack**: Docker Compose (`docker-compose.yml`) for Postgres, FastAPI, and React.
+- **Frontend**: React 19+, Vite, Tailwind CSS, Axios / React Query, Lucide React icons.
+- **Database**: PostgreSQL with `asyncpg` driver.
+
+## Required Repository Structure
+Maintain strict adherence to this directory layout:

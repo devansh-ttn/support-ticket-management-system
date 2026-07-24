@@ -1,0 +1,35 @@
+---
+description: Enforces ticket state transitions and pytest suite rules
+globs: ["src/backend/app/services/state_machine.py", "src/backend/tests/**/*"]
+alwaysApply: false
+---
+# Ticket State Machine & Integration Test Standard
+
+## 1. Allowed Transitions
+- OPEN -> IN_PROGRESS
+- IN_PROGRESS -> RESOLVED
+- RESOLVED -> CLOSED OR RESOLVED 
+- OPEN -> CANCELLED
+- IN_PROGRESS -> CANCELLED
+
+    +------------------------------------------------+
+    |                                                |
+    v                                                |
++---------+    Start    +-------------+   Resolve   +----------+   Close   +--------+
+|  OPEN   | ----------->| IN_PROGRESS |----------->| RESOLVED |---------->| CLOSED |
++----+----+             +------+------+             +----------+           +--------+
+     |                         |
+     | Cancel                  | Cancel
+     +------------+------------+
+                  |
+                  v
+            +-----------+
+            | CANCELLED |
+            +-----------+
+
+Any transition not in this exact list is INVALID and MUST raise `InvalidStateTransitionException` (HTTP 422).
+
+## 2. Integration Test Requirements
+- Pytest integration tests MUST cover 100% of state transitions.
+- Must explicitly assert success on all 5 valid transitions.
+- Must explicitly assert HTTP status code 422 / invalid status payload on illegal transitions (e.g., OPEN -> CLOSED, CLOSED -> OPEN).

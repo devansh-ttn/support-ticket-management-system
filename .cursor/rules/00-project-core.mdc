@@ -1,0 +1,72 @@
+---
+description: Universal rules, folder structure, and code quality constraints for Support Ticket System
+globs: ["**/*"]
+alwaysApply: true
+---
+# Project Core Standards & Execution Guidelines
+
+## 1. Directory Structure Constraints
+All files generated must strictly follow this exact repository structure:
+ai-practical-assessment/
+├── README.md
+├── candidate-info.md
+├── tool-workflow.md
+├── requirements-analysis.md
+├── acceptance-criteria.md
+├── implementation-plan.md
+├── design-notes.md
+├── api-contract.md
+├── data-model.md
+├── ui-flow.md
+├── test-strategy.md
+├── test-results.md
+├── debugging-notes.md
+├── code-review-notes.md
+├── review-fixes.md
+├── pr-description.md
+├── reflection.md
+├── final-ai-usage-summary.md
+├── ai-prompts/
+│   ├── planning.md
+│   ├── design.md
+│   ├── implementation.md
+│   ├── testing.md
+│   ├── debugging.md
+│   ├── code-review.md
+│   └── documentation.md
+├── tool-specific/
+│   └── cursor-workflow/
+├── database/
+│   ├── schema-or-migrations/
+│   ├── seed-data/
+│   └── setup-notes.md
+└── src/
+    ├── backend/
+    │   ├── app/
+    │   │   ├── api/
+    │   │   ├── core/
+    │   │   ├── db/
+    │   │   ├── models/
+    │   │   ├── schemas/
+    │   │   └── services/
+    │   ├── tests/
+    │   ├── alembic/
+    │   ├── main.py
+    │   ├── pyproject.toml
+    │   ├── uv.lock
+    │   └── requirements.txt   # generated via `uv export` (assessment layout)
+    └── frontend/
+        ├── src/
+        │   ├── components/
+        │   ├── pages/
+        │   ├── services/
+        │   ├── types/
+        │   └── App.jsx
+        ├── package.json
+        └── vite.config.js
+
+## 2. Code Quality & Complexity Rules
+- **Functions & Modules**: Keep functions < 30 lines. Enforce Single Responsibility Principle (SRP).
+- **Cyclomatic Complexity**: Keep cyclomatic complexity under 5 per function. Avoid deep nesting (`> 2` levels).
+- **Type Safety**: Strictly leverage Python type hints (`mypy` compatible) and JS/JSX prop-types / JSDoc standard signatures.
+- **Secrets Management**: Never commit credentials. Use `.env.example` templates with generic variables.
