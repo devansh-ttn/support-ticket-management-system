@@ -155,3 +155,11 @@
 
 > run the docker compose smoke test
 
+## 2026-12-29 23:30 (`phase-2-auth`)
+
+> update the phase doc and PR description with the smoke test result
+
+## 2026-12-29 23:30 (`phase-2-auth`)
+
+> commit and push both to the PR
+
