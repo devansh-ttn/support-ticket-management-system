@@ -50,7 +50,7 @@ Notes on the implemented contract:
 - Never log tokens or passwords.
 
 ## Definition of Done
-- [ ] Complete lifecycle works in the browser against compose _(not run: the `docker compose up` smoke test was not run in this session. Run it before merging. Existing `.env` files need a `SECRET_KEY`, see `.env.example`)_
+- [ ] Complete lifecycle works in the browser against compose _(API lifecycle verified against the running compose stack through the Vite proxy on 2026-12-29: register 201, duplicate 409, bad login 401, login 200 with the `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` cookie, `/auth/me` 200, refresh rotates, reuse of the old token 401 and revokes the family, seeded admin login 200, migrations at head. The browser click-through (forms, reload restore, logout) is still to be done by hand. Existing `.env` files need a `SECRET_KEY`, see `.env.example`)_
 - [x] Rotation and reuse-detection tests pass
 - [x] Only hashes stored. No tokens in logs _(hash storage tested; the code logs nothing auth-related. A log-redaction test lands with Phase 9)_
 - [x] Auth-related acceptance criteria ticked
