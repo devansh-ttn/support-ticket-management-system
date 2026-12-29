@@ -5,7 +5,7 @@
 **Period:** 18 July 2026 – 29 July 2026
 **Candidate:** Amulya Sharma
 
-This folder documents **representative prompts** grouped by activity. It is not every chat turn — it shows how AI was used with context, iteration, review, correction, and responsible judgment.
+This folder documents **meaningful prompts only**, one file per phase, written with the `log-prompts` skill after reviewing the session. Approvals, commit/push requests and repeated prompts are not logged. It shows how AI was used with context, iteration, review, correction, and responsible judgment.
 
 ## How to read each entry
 
@@ -18,3 +18,9 @@ This folder documents **representative prompts** grouped by activity. It is not 
 | **Rejected** | What I declined and why |
 
 ## Activity index
+
+| File | Phase |
+|------|-------|
+| [phase-00-scaffold-health.md](phase-00-scaffold-health.md) | 0 — Scaffold and health |
+| [phase-01-database-migrations.md](phase-01-database-migrations.md) | 1 — Database and migrations |
+| [phase-02-authentication.md](phase-02-authentication.md) | 2 — Authentication |
