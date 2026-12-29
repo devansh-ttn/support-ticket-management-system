@@ -24,3 +24,7 @@ _(reply to: "Want me to push the branch and open the PR?")_
 
 > review and add @"agent-prompts/" for this phase
 
+## 2026-12-29 22:28 (`phase-1-database`)
+
+> I want you to add only working prmopts to @"agent-prompts/" for this phase as well similar to @"agent-prompts/phase-01-database-migrations.md"
+
