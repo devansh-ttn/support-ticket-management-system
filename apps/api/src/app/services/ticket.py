@@ -1,0 +1,78 @@
+import uuid
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.actor import Actor
+from app.core.errors import ForbiddenError, NotFoundError, TicketNotEditableError
+from app.models.ticket import TERMINAL_STATUSES, Ticket
+from app.models.user import Role
+from app.repositories.ticket import TicketRepository
+from app.repositories.user import UserRepository
+from app.schemas.ticket import TicketCreate
+from app.services.permissions import ensure_staff
+
+TICKET_NOT_FOUND = "Ticket not found"
+ASSIGNABLE_ROLES = (Role.AGENT, Role.ADMIN)
+
+
+def visibility_scope(actor: Actor) -> uuid.UUID | None:
+    """Users see tickets they created or are assigned to (their id); staff see all (None)."""
+    return actor.id if actor.role is Role.USER else None
+
+
+class TicketService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.tickets = TicketRepository(session)
+        self.users = UserRepository(session)
+
+    async def create(self, actor: Actor, data: TicketCreate) -> Ticket:
+        ticket = Ticket(
+            title=data.title,
+            description=data.description,
+            priority=data.priority,
+            creator_id=actor.id,
+        )
+        return await self.tickets.add(ticket)
+
+    async def get(self, actor: Actor, ticket_id: uuid.UUID) -> Ticket:
+        """Invisible and missing tickets look the same: 404, never 403 (no leak)."""
+        ticket = await self.tickets.get_in_scope(ticket_id, participant_id=visibility_scope(actor))
+        if ticket is None:
+            raise NotFoundError(TICKET_NOT_FOUND)
+        return ticket
+
+    async def update(self, actor: Actor, ticket_id: uuid.UUID, changes: dict[str, Any]) -> Ticket:
+        ticket = await self.get(actor, ticket_id)
+        # A user may be able to see a ticket (assigned) without being allowed to edit it.
+        if actor.role is Role.USER and ticket.creator_id != actor.id:
+            raise ForbiddenError
+        self._ensure_editable(ticket)
+        for field, value in changes.items():
+            setattr(ticket, field, value)
+        await self.tickets.session.flush()
+        await self.tickets.session.refresh(ticket)
+        return ticket
+
+    async def assign(
+        self, actor: Actor, ticket_id: uuid.UUID, assignee_id: uuid.UUID | None
+    ) -> Ticket:
+        """Assign, reassign or (with None) unassign. Staff only (FR-18, FR-19)."""
+        ensure_staff(actor)
+        ticket = await self.get(actor, ticket_id)
+        self._ensure_editable(ticket)
+        if assignee_id is not None:
+            assignee = await self.users.get(assignee_id)
+            if assignee is None or not assignee.is_active:
+                raise NotFoundError("Assignee not found")
+            if assignee.role not in ASSIGNABLE_ROLES:
+                raise ForbiddenError("Tickets can only be assigned to agents or admins")
+        ticket.assignee_id = assignee_id
+        await self.tickets.session.flush()
+        await self.tickets.session.refresh(ticket)
+        return ticket
+
+    @staticmethod
+    def _ensure_editable(ticket: Ticket) -> None:
+        if ticket.status in TERMINAL_STATUSES:
+            raise TicketNotEditableError

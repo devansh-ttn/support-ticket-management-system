@@ -1,6 +1,8 @@
 import itertools
+from datetime import timedelta
 
-from app.core.security import hash_password
+from app.core.security import create_access_token, hash_password
+from app.models.ticket import Ticket, TicketPriority, TicketStatus
 from app.models.user import Role, User
 
 _counter = itertools.count(1)
@@ -26,3 +28,28 @@ def make_user(
         role=role,
         is_active=is_active,
     )
+
+
+def make_ticket(
+    *,
+    creator: User,
+    assignee: User | None = None,
+    status: TicketStatus = TicketStatus.OPEN,
+    priority: TicketPriority = TicketPriority.MEDIUM,
+) -> Ticket:
+    n = next(_counter)
+    return Ticket(
+        title=f"Ticket number {n}",
+        description=f"Description for ticket number {n}",
+        priority=priority,
+        status=status,
+        creator_id=creator.id,
+        assignee_id=assignee.id if assignee else None,
+    )
+
+
+def auth_headers(user: User) -> dict[str, str]:
+    token = create_access_token(
+        user_id=user.id, role=user.role, secret=TEST_SECRET_KEY, ttl=timedelta(minutes=5)
+    )
+    return {"Authorization": f"Bearer {token}"}

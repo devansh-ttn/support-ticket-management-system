@@ -63,6 +63,11 @@ class EmailAlreadyRegisteredError(ConflictError):
     message = "An account with this email already exists"
 
 
+class TicketNotEditableError(ConflictError):
+    code = "TICKET_NOT_EDITABLE"
+    message = "Closed or cancelled tickets cannot be edited"
+
+
 def _envelope(status_code: int, code: str, message: str, details: object | None) -> Response[Any]:
     body = ErrorEnvelope(error=ErrorBody(code=code, message=message, details=details))
     return Response(body.model_dump(), status_code=status_code)

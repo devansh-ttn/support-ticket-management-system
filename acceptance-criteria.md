@@ -21,16 +21,16 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [x] Sessions persist in the DB. Only token hashes are stored _(`apps/api/tests/integration/test_auth_api.py::test_login_stores_only_the_token_hash`)_
 - [x] `GET /auth/me` returns the profile. Reloading the SPA restores the session _(`apps/api/tests/integration/test_auth_api.py::test_me_returns_profile`, `apps/web/src/features/auth/auth-flow.test.tsx` (reload restores session))_
 - [x] Seeded admin, agent and user accounts exist (from `SEED_USERS`, `SEED_USER_PASSWORD`) _(`tests/integration/test_seed.py`)_
-- [ ] `GET /users`: admin only. `GET /users/{id}`: admin and agent. `GET /users/team`: any authenticated user, returns only agents and admins
+- [ ] `GET /users`: admin only. `GET /users/{id}`: admin and agent. `GET /users/team`: any authenticated user, returns only agents and admins _(only `GET /users/team` is done so far (`test_tickets_api.py::test_team_lists_active_agents_and_admins_for_every_role`, `::test_team_requires_authentication`); the rest is open)_
 - [ ] `POST/PATCH/DELETE /users` return `501 NOT_IMPLEMENTED`
 
 ### Tickets – CRUD & Visibility (FR-9…14)
-- [ ] Any authenticated user can create a ticket (starts `open`, unassigned). Creator comes from the token
-- [ ] Detail returns metadata and comment count
-- [ ] Users can update title, description and priority only on tickets they may edit (created by them)
-- [ ] Users see only tickets they created or are assigned to. Agents and admins see all
-- [ ] An invisible ticket returns `404 Ticket not found` on read, update, comment and status/assign attempts
-- [ ] Closed and cancelled tickets reject edits of title, description, priority and assignee (`TicketNotEditableError` → 409 `TICKET_NOT_EDITABLE`)
+- [x] Any authenticated user can create a ticket (starts `open`, unassigned). Creator comes from the token _(`apps/api/tests/integration/test_tickets_api.py::test_any_role_can_create_a_ticket`, `::test_create_ignores_nothing_and_rejects_creator_spoofing`)_
+- [ ] Detail returns metadata and comment count _(metadata done; comment count waits for the comments table in Phase 5)_
+- [x] Users can update title, description and priority only on tickets they may edit (created by them) _(`apps/api/tests/integration/test_tickets_api.py::test_patch_matrix`, `::test_patch_by_assigned_user_is_403`, `apps/api/tests/integration/test_ticket_service.py::test_view_and_edit_matrix`)_
+- [x] Users see only tickets they created or are assigned to. Agents and admins see all _(`apps/api/tests/integration/test_tickets_api.py::test_get_visibility`, `apps/api/tests/integration/test_ticket_service.py::test_view_and_edit_matrix`)_
+- [ ] An invisible ticket returns `404 Ticket not found` on read, update, comment and status/assign attempts _(verified for read, update and assign: `test_tickets_api.py::test_get_visibility`, `::test_patch_matrix`, `::test_assign_missing_ticket_is_404_and_terminal_is_409`; comment and status attempts land in Phases 5 and 6)_
+- [x] Closed and cancelled tickets reject edits of title, description, priority and assignee (`TicketNotEditableError` → 409 `TICKET_NOT_EDITABLE`) _(`apps/api/tests/integration/test_tickets_api.py::test_patch_terminal_ticket_is_409`, `apps/api/tests/integration/test_ticket_service.py::test_terminal_tickets_reject_edits`, `apps/api/tests/integration/test_ticket_service.py::test_assign_on_terminal_ticket_is_rejected`)_
 - [ ] Admin can delete a ticket (comments cascade). Agent and user get 403
 
 ### Workflow & Assignment (FR-15…19)
@@ -38,9 +38,9 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Allowed: open→in_progress|cancelled, in_progress→resolved|cancelled, resolved→closed|cancelled
 - [ ] Every other transition (skipping states, backwards, out of terminal) returns `400 INVALID_STATUS_TRANSITION` with from, to and allowed
 - [ ] Same-status update is accepted as a no-op
-- [ ] Only agents and admins can assign, reassign or unassign (`assignedToId: null`). A user gets 403
-- [ ] Non-existent assignee → 404 "Assignee not found". Assignee with role `user` → 403
-- [ ] Assigning on a terminal ticket returns the not-editable error
+- [x] Only agents and admins can assign, reassign or unassign (`assignedToId: null`). A user gets 403 _(`apps/api/tests/integration/test_tickets_api.py::test_staff_can_assign_and_unassign`, `::test_user_cannot_assign_even_their_own_ticket`, `apps/api/tests/integration/test_ticket_service.py::test_assign_matrix`)_
+- [x] Non-existent assignee → 404 "Assignee not found". Assignee with role `user` → 403 _(`apps/api/tests/integration/test_tickets_api.py::test_assign_unknown_user_is_404`, `::test_assign_user_role_assignee_is_403`)_
+- [x] Assigning on a terminal ticket returns the not-editable error _(`apps/api/tests/integration/test_tickets_api.py::test_assign_missing_ticket_is_404_and_terminal_is_409`)_
 - [ ] Concurrent updates resolve as last write wins (documented, tested not to corrupt data)
 
 ### Listing, Search, Stats, Export (FR-20…23)
@@ -65,7 +65,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Dashboard shows the ticket list and a Kanban view. Kanban link and route are hidden from the `user` role
 - [ ] Kanban drag-and-drop (mouse, touch, keyboard) changes status. Rejected moves roll back with an error toast. Users get no drag affordance. Terminal cards don't move
 - [ ] Debounced header search and a filter bar drive the list API (state kept in the URL)
-- [ ] Ticket create and detail pages have field-level validation. Assignee picker uses `/users/team` (agent and admin only)
+- [ ] Ticket create and detail pages have field-level validation. Assignee picker uses `/users/team` (agent and admin only) _(create and detail pages done: `apps/web/src/features/tickets/tickets.test.tsx`; the assignee picker is not built yet)_
 - [ ] Dark mode toggle persists and causes no flash on reload
 - [ ] Responsive at 360, 768 and 1280px, with a mobile navigation drawer
 - [ ] Status labels show "Pending" (resolved) and "Completed" (closed) while the API values stay unchanged

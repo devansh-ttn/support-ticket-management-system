@@ -8,6 +8,8 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { CreateTicketPage } from '@/features/tickets/CreateTicketPage'
+import { TicketDetailPage } from '@/features/tickets/TicketDetailPage'
 
 function createAppRouter() {
   return createBrowserRouter([
@@ -15,7 +17,16 @@ function createAppRouter() {
     { path: '/register', element: <RegisterPage /> },
     {
       element: <ProtectedRoute />,
-      children: [{ element: <AppLayout />, children: [{ path: '/', element: <AppShell /> }] }],
+      children: [
+        {
+          element: <AppLayout />,
+          children: [
+            { path: '/', element: <AppShell /> },
+            { path: '/tickets/new', element: <CreateTicketPage /> },
+            { path: '/tickets/:id', element: <TicketDetailPage /> },
+          ],
+        },
+      ],
     },
   ])
 }

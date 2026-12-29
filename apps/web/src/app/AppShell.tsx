@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+
+import { buttonVariants } from '@/components/ui/button'
 import { useHealth } from '@/features/health/useHealth'
 
 export function AppShell() {
@@ -11,6 +14,9 @@ export function AppShell() {
         {isError && 'API unreachable'}
         {data && `API ${data.status}`}
       </p>
+      <Link to="/tickets/new" className={buttonVariants({ className: 'self-start' })}>
+        New ticket
+      </Link>
     </main>
   )
 }

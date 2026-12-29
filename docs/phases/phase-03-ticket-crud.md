@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Not started |
+| **Status** | In progress: create/get/update, visibility, assign/unassign, `GET /users/team`, create and detail UI done. Delete, `GET /users`, `GET /users/{id}`, 501 stubs, edit form and comment count are not built yet |
 | **Depends on** | Phase 2 |
 | **Branch** | `phase-3-tickets` |
 | **Requirements covered** | FR-5…14, §5.2 RBAC |
@@ -48,3 +48,10 @@ Table `tickets`. Endpoints above (tickets and users). Enum types in DB.
 - [ ] A user cannot read, edit or delete another user's ticket (404)
 - [ ] Forms validate like the server and show server errors
 - [ ] Lint, types, tests, CI green. PR merged
+
+## Implementation notes (this PR)
+- Delivered: `tickets` table and migration (varchar + CHECK enums, indexes on status, priority, assignee, creator, created_at), `TicketRepository`, `TicketService` (create, get, update, assign), `POST /tickets`, `GET /tickets/{id}`, `PATCH /tickets/{id}`, `PUT /tickets/{id}/assignee` (body `{"assignedToId": uuid | null}`), `GET /users/team` (id, name, role; active agents and admins only), terminal-edit guard, create form and detail page.
+- Assignment was pulled forward from Phase 6 at the user's request. The status state machine is still Phase 6.
+- Description minimum is **10** characters (user's instruction), not the 1 in `requirements.md` FR-9 and the frontend standards. Both need aligning in `requirements.md` before merge.
+- Deactivated users cannot be assigned (reported as "Assignee not found"). The requirements are silent on this.
+- Not built (still in this phase): delete (admin), `GET /users`, `GET /users/{id}`, the 501 stubs, the edit form, the delete button and the comment count (no comments table until Phase 5).
