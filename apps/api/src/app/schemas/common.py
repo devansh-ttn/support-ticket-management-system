@@ -6,5 +6,16 @@ class Envelope[T](BaseModel):
     data: T
 
 
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    details: object | None = None
+
+
+class ErrorEnvelope(BaseModel):
+    success: bool = False
+    error: ErrorBody
+
+
 class HealthStatus(BaseModel):
     status: str

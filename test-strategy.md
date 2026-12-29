@@ -20,7 +20,12 @@ Mocking policy: **don't mock the database** in backend tests. Mock only the cloc
 
 **Tooling:** pytest, pytest-asyncio, pytest-cov, httpx via Litestar test client, `factory-boy` or small hand-written factories, `freezegun` or an injected clock.
 
-**Database strategy (decide once in Phase 1):** a Postgres 18 service (compose locally, CI service container). Schema created once per session through Alembic `upgrade head`, which also tests migrations. Each test runs in a transaction rolled back at the end (savepoints for code that commits). A separate `test_migrations.py` checks upgrade → downgrade → upgrade.
+**Database strategy (decided in Phase 1):** a real Postgres 18 (`scripts/test-backend.sh` starts a throwaway container on `localhost:5433`; CI uses its service container; override with `TEST_DATABASE_URL`). Tests never touch the dev database.
+- `database_url` (session): creates the test DB if missing and runs Alembic `upgrade head` once.
+- `db_connection` / `db_session` (per test): one connection with an outer transaction that is rolled back at teardown; sessions bind to it with `join_transaction_mode="create_savepoint"`, so code under test that commits only releases a savepoint.
+- `client` (per test): the ASGI app built with `create_app(session_factory=...)` on that same connection, driven by `httpx.ASGITransport` on the test's event loop. Litestar's `AsyncTestClient` runs the app on its own portal thread/loop and an asyncpg connection cannot cross loops, so it is used only where no shared connection is needed (e.g. readiness with an unreachable DB).
+- `scratch_database` (per test): an empty throwaway database for tests that really migrate, downgrade or commit (`test_migrations.py`, CLI seed tests), dropped afterwards.
+- `test_migrations.py` checks upgrade → downgrade → upgrade and `alembic check` (no model/migration drift).
 
 **Layout**
 ```

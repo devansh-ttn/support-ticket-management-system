@@ -6,9 +6,9 @@ Tick a box only when it is verified by an automated test or a documented manual 
 
 ### Platform (FR-33…35, NFR-1, 6, 9)
 - [ ] `docker compose up --build` starts db, api and web with hot reload
-- [ ] Migrations auto-upgrade on backend startup. Seeding runs idempotently
-- [ ] `GET /health` returns 200. `GET /health/ready` returns 200 only when the DB is reachable (503 otherwise)
-- [ ] Alembic migrations upgrade from an empty DB and downgrade cleanly in dev. Models and migrations have no drift
+- [x] Migrations auto-upgrade on backend startup. Seeding runs idempotently _(`apps/api/entrypoint.sh`; `tests/integration/test_seed.py`; compose boot checked manually)_
+- [x] `GET /health` returns 200. `GET /health/ready` returns 200 only when the DB is reachable (503 otherwise) _(`tests/integration/test_health.py`)_
+- [x] Alembic migrations upgrade from an empty DB and downgrade cleanly in dev. Models and migrations have no drift _(`tests/integration/test_migrations.py`)_
 - [ ] Layering holds (routers → services → repositories → models), checked by an import-lint test
 - [ ] Production backend image is multi-stage and runs as non-root
 
@@ -20,7 +20,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Logout invalidates the session. Refresh afterwards returns 401
 - [ ] Sessions persist in the DB. Only token hashes are stored
 - [ ] `GET /auth/me` returns the profile. Reloading the SPA restores the session
-- [ ] Seeded admin, agent and user accounts exist (from `SEED_USERS`, `SEED_USER_PASSWORD`)
+- [x] Seeded admin, agent and user accounts exist (from `SEED_USERS`, `SEED_USER_PASSWORD`) _(`tests/integration/test_seed.py`)_
 - [ ] `GET /users`: admin only. `GET /users/{id}`: admin and agent. `GET /users/team`: any authenticated user, returns only agents and admins
 - [ ] `POST/PATCH/DELETE /users` return `501 NOT_IMPLEMENTED`
 

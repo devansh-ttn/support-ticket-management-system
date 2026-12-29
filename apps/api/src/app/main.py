@@ -1,15 +1,43 @@
 from litestar import Litestar, Router
+from litestar.datastructures import State
+from litestar.di import Provide
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.db.session import build_engine, build_session_factory, provide_session
 from app.routers.health import HealthController
 
 
-def create_app(settings: Settings | None = None) -> Litestar:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    session_factory: async_sessionmaker[AsyncSession] | None = None,
+) -> Litestar:
+    """Build the app. Tests pass `session_factory` to share a rolled-back transaction."""
     settings = settings or get_settings()
     configure_logging(settings)
+    engine: AsyncEngine | None = None
+
+    async def on_startup(app: Litestar) -> None:
+        nonlocal engine
+        engine = build_engine(settings.database_url)
+        app.state.session_factory = build_session_factory(engine)
+
+    async def on_shutdown(_: Litestar) -> None:
+        if engine is not None:
+            await engine.dispose()
+
     api_v1 = Router(path="/api/v1", route_handlers=[HealthController])
-    return Litestar(route_handlers=[api_v1], logging_config=None)
+    return Litestar(
+        route_handlers=[api_v1],
+        dependencies={"db_session": Provide(provide_session)},
+        # With an injected factory the app needs no lifespan, so tests can drive it in-process.
+        state=State({"session_factory": session_factory} if session_factory else {}),
+        on_startup=[] if session_factory else [on_startup],
+        on_shutdown=[] if session_factory else [on_shutdown],
+        logging_config=None,
+    )
 
 
 app = create_app()
