@@ -139,3 +139,15 @@
 
 > commit the remaining agent-prompts changes
 
+## 2026-12-29 23:25 (`phase-2-auth`)
+
+> push it to the PR
+
+## 2026-12-29 23:25 (`phase-2-auth`)
+
+> commit CLAUDE.md and the log-prompts skill
+
+## 2026-12-29 23:26 (`phase-2-auth`)
+
+> commit that log change and push both
+
