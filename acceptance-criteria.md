@@ -1,0 +1,118 @@
+# Acceptance Criteria
+
+Tick a box only when it is verified by an automated test or a documented manual check. IDs refer to `requirements.md`.
+
+## Core
+
+### Platform (FR-33…35, NFR-1, 6, 9)
+- [ ] `docker compose up --build` starts db, api and web with hot reload
+- [ ] Migrations auto-upgrade on backend startup. Seeding runs idempotently
+- [ ] `GET /health` returns 200. `GET /health/ready` returns 200 only when the DB is reachable (503 otherwise)
+- [ ] Alembic migrations upgrade from an empty DB and downgrade cleanly in dev. Models and migrations have no drift
+- [ ] Layering holds (routers → services → repositories → models), checked by an import-lint test
+- [ ] Production backend image is multi-stage and runs as non-root
+
+### Auth & Users (FR-1…8)
+- [ ] Register creates a `user`-role account and can't create agent or admin
+- [ ] Login returns an access token and sets an httpOnly, Secure, SameSite=Strict refresh cookie
+- [ ] Refresh issues a new access token and rotates the refresh token. The old one stops working
+- [ ] Reusing a rotated refresh token revokes the whole session family
+- [ ] Logout invalidates the session. Refresh afterwards returns 401
+- [ ] Sessions persist in the DB. Only token hashes are stored
+- [ ] `GET /auth/me` returns the profile. Reloading the SPA restores the session
+- [ ] Seeded admin, agent and user accounts exist (from `SEED_USERS`, `SEED_USER_PASSWORD`)
+- [ ] `GET /users`: admin only. `GET /users/{id}`: admin and agent. `GET /users/team`: any authenticated user, returns only agents and admins
+- [ ] `POST/PATCH/DELETE /users` return `501 NOT_IMPLEMENTED`
+
+### Tickets – CRUD & Visibility (FR-9…14)
+- [ ] Any authenticated user can create a ticket (starts `open`, unassigned). Creator comes from the token
+- [ ] Detail returns metadata and comment count
+- [ ] Users can update title, description and priority only on tickets they may edit (created by them)
+- [ ] Users see only tickets they created or are assigned to. Agents and admins see all
+- [ ] An invisible ticket returns `404 Ticket not found` on read, update, comment and status/assign attempts
+- [ ] Closed and cancelled tickets reject edits of title, description, priority and assignee (`TicketNotEditableError` → 409 `TICKET_NOT_EDITABLE`)
+- [ ] Admin can delete a ticket (comments cascade). Agent and user get 403
+
+### Workflow & Assignment (FR-15…19)
+- [ ] Only agents and admins can change status. A user gets 403
+- [ ] Allowed: open→in_progress|cancelled, in_progress→resolved|cancelled, resolved→closed|cancelled
+- [ ] Every other transition (skipping states, backwards, out of terminal) returns `400 INVALID_STATUS_TRANSITION` with from, to and allowed
+- [ ] Same-status update is accepted as a no-op
+- [ ] Only agents and admins can assign, reassign or unassign (`assignedToId: null`). A user gets 403
+- [ ] Non-existent assignee → 404 "Assignee not found". Assignee with role `user` → 403
+- [ ] Assigning on a terminal ticket returns the not-editable error
+- [ ] Concurrent updates resolve as last write wins (documented, tested not to corrupt data)
+
+### Listing, Search, Stats, Export (FR-20…23)
+- [ ] `page` and `pageSize` work. The default size is 50 and `pageSize` above 100 is capped at 100
+- [ ] Response meta has page, pageSize, total and totalPages. Empty results return an empty list with correct meta
+- [ ] `search` matches title and description case-insensitively, with `%` and `_` treated literally
+- [ ] `status` and `priority` filters work alone and combined. Filters never escape the visibility scope
+- [ ] `GET /tickets/stats` returns total plus breakdown by status and priority for the actor's scope
+- [ ] `GET /tickets/export` exports only tickets **created by** the current user, for every role
+- [ ] Export with zero tickets returns a valid CSV with headers only
+- [ ] Export has correct headers, UTF-8 BOM, RFC 4180 quoting, neutralised `= + - @` cells, and streams without loading all rows
+- [ ] `/tickets/stats` and `/tickets/export` are not shadowed by `/tickets/{id}`
+
+### Comments (FR-24, 25)
+- [ ] Users who can see a ticket can list its comments (oldest first, paginated) and add comments
+- [ ] Comments on an invisible ticket return `404 Ticket not found`
+- [ ] Comments are append-only (no edit or delete endpoints)
+- [ ] Commenting on closed or cancelled tickets is allowed (see open question 5)
+
+### Frontend (FR-26…32, NFR-11)
+- [ ] Login and register pages. Unauthenticated users are redirected to login and returned to the intended page afterwards
+- [ ] Dashboard shows the ticket list and a Kanban view. Kanban link and route are hidden from the `user` role
+- [ ] Kanban drag-and-drop (mouse, touch, keyboard) changes status. Rejected moves roll back with an error toast. Users get no drag affordance. Terminal cards don't move
+- [ ] Debounced header search and a filter bar drive the list API (state kept in the URL)
+- [ ] Ticket create and detail pages have field-level validation. Assignee picker uses `/users/team` (agent and admin only)
+- [ ] Dark mode toggle persists and causes no flash on reload
+- [ ] Responsive at 360, 768 and 1280px, with a mobile navigation drawer
+- [ ] Status labels show "Pending" (resolved) and "Completed" (closed) while the API values stay unchanged
+- [ ] Export button downloads the CSV
+
+## Validation
+- [ ] Email format valid and unique (case-insensitive)
+- [ ] Password: 8–128 chars, at least one letter and one digit
+- [ ] Name is required. Title 3–200, description 1–5000, comment body 1–2000
+- [ ] Inputs are trimmed. Whitespace-only strings are rejected
+- [ ] Priority and status accept only enum values. `assignedToId` must be a UUID or null
+- [ ] `page` ≥ 1, `pageSize` is a positive integer (above 100 is capped, not rejected). Invalid values return 422 with field details
+- [ ] Path ids must be valid UUIDs (otherwise 422, not 500)
+- [ ] Unknown body fields are rejected consistently
+- [ ] Frontend forms mirror server rules and show server field errors inline
+
+## Error Handling (NFR-2, NFR-4, FR-32)
+- [ ] Success responses match `{success: true, data, meta?}`. Errors match `{success: false, error: {code, message, details}}`
+- [ ] Mapping verified: 400 `INVALID_STATUS_TRANSITION`, 401, 403, 404, 409, 422, 429, 500, 501
+- [ ] Validation errors list each failing field in `details`
+- [ ] Unhandled exceptions return a generic 500 with no stack trace or SQL. The full error is logged with the request id
+- [ ] Every response has `X-Request-ID`. A valid inbound value is echoed, and the id appears in logs and error bodies
+- [ ] All backend logs go through structlog: JSON in production, console in dev. Request id, method, path, status and duration are on each request log
+- [ ] Passwords, tokens, cookies and authorization headers never appear in logs (tested)
+- [ ] 5xx errors log the traceback server-side only
+- [ ] Unknown routes and wrong methods return enveloped 404 and 405
+- [ ] Expired or invalid access tokens return 401. Invalid refresh token or logged-out session returns 401
+- [ ] Frontend maps envelopes to inline alerts or toasts (401 → refresh then retry or logout, 403, 404, 422 to fields, 5xx and network failure)
+- [ ] A React error boundary prevents a blank screen
+
+## Testing (NFR-7, NFR-8)
+- [ ] Backend coverage ≥ 70%, enforced with `--cov-fail-under=70` in CI
+- [ ] Parametrised state-machine tests cover the full from×to matrix, including same-status no-op and terminal states
+- [ ] RBAC matrix tests (role × ownership × action) at service level and over HTTP
+- [ ] Integration tests use real HTTP and a real Postgres for auth, users, tickets, listing, stats, comments, CSV and the error envelope
+- [ ] Frontend Vitest tests cover auth flow, protected routes, ticket forms, list filters and search debounce, and Kanban move and rollback
+- [ ] Tests are isolated and order-independent
+- [ ] CI runs on every PR: Ruff, ESLint, type checks, tests, Docker build. Failures block merge
+- [ ] pre-commit (lint) and pre-push (lint and tests) hooks install with one command and are verified to block bad changes
+
+## Documentation
+- [ ] Root `README.md`: overview, quickstart, env vars, seeded dev credentials, common commands
+- [ ] `.env.example` documents every variable (including `SECRET_KEY`, `SEED_USERS`, `SEED_USER_PASSWORD`)
+- [ ] OpenAPI available in dev
+- [ ] `docs/architecture.md`: layers, folder layout, auth and session flow, state diagram
+- [ ] `docs/api.md`: envelope, error code catalogue, pagination and filter conventions
+- [ ] `CONTRIBUTING.md`: setup, hooks, conventional commits, phase branches, migrations
+- [ ] PR template with an acceptance-criteria checklist. Cursor rules or skills committed
+- [ ] One `docs/phases/phase-NN-*.md` per phase with Definition of Done ticked
+- [ ] Deployment and runbook notes (env, migrations, rollback, health checks)
