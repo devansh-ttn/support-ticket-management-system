@@ -135,3 +135,7 @@
 
 > commit only the phase-02 log and push
 
+## 2026-12-29 23:25 (`phase-2-auth`)
+
+> commit the remaining agent-prompts changes
+
