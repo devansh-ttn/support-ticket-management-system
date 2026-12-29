@@ -1,10 +1,127 @@
+import type { TokenResponse } from '@/features/auth/types'
+
 export type ApiSuccess<T> = { success: true; data: T }
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`/api/v1${path}`)
-  if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`)
+type ErrorEnvelope = {
+  success: false
+  error: { code: string; message: string; details?: unknown }
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly details: unknown
+
+  constructor(status: number, code: string, message: string, details?: unknown) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.details = details
   }
-  const body = (await response.json()) as ApiSuccess<T>
-  return body.data
+}
+
+const BASE = '/api/v1'
+export const CSRF_HEADER = { 'X-Requested-With': 'XMLHttpRequest' }
+
+// The access token lives in memory only (never localStorage): a page reload restores the
+// session through the httpOnly refresh cookie instead.
+let accessToken: string | null = null
+let sessionLostHandler: (() => void) | null = null
+
+export function setAccessToken(token: string | null) {
+  accessToken = token
+}
+
+/** Called once when a request fails with 401 and the session cannot be refreshed. */
+export function setSessionLostHandler(handler: (() => void) | null) {
+  sessionLostHandler = handler
+}
+
+async function send<T>(
+  path: string,
+  { method = 'GET', body, headers = {}, authenticated = true }: RequestOptions,
+): Promise<T> {
+  const finalHeaders: Record<string, string> = { ...headers }
+  if (body !== undefined) finalHeaders['Content-Type'] = 'application/json'
+  if (authenticated && accessToken) finalHeaders.Authorization = `Bearer ${accessToken}`
+
+  let response: Response
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      method,
+      headers: finalHeaders,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server')
+  }
+
+  const payload: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = (payload as ErrorEnvelope | null)?.error
+    throw new ApiError(
+      response.status,
+      error?.code ?? 'UNKNOWN_ERROR',
+      error?.message ?? `Request failed with status ${response.status}`,
+      error?.details,
+    )
+  }
+  return (payload as ApiSuccess<T>).data
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST'
+  body?: unknown
+  headers?: Record<string, string>
+  /** Attach the access token and, on 401, refresh and retry once. */
+  authenticated?: boolean
+}
+
+let refreshInFlight: Promise<TokenResponse> | null = null
+
+/**
+ * Rotate the refresh cookie for a new access token. Concurrent callers share one request:
+ * refresh tokens are single-use, so a second parallel call would look like token theft and
+ * revoke the whole session.
+ */
+export function refreshSession(): Promise<TokenResponse> {
+  refreshInFlight ??= send<TokenResponse>('/auth/refresh', {
+    method: 'POST',
+    headers: CSRF_HEADER,
+    authenticated: false,
+  })
+    .then((tokens) => {
+      accessToken = tokens.access_token
+      return tokens
+    })
+    .finally(() => {
+      refreshInFlight = null
+    })
+  return refreshInFlight
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const authenticated = options.authenticated ?? true
+  try {
+    return await send<T>(path, options)
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401 || !authenticated) throw error
+    try {
+      await refreshSession()
+    } catch {
+      accessToken = null
+      sessionLostHandler?.()
+      throw error
+    }
+    return send<T>(path, options)
+  }
+}
+
+export function apiGet<T>(path: string): Promise<T> {
+  return apiRequest<T>(path)
+}
+
+export function apiPost<T>(path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: 'POST', body })
 }

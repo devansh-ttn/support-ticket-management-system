@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,15 @@ class Settings(BaseSettings):
 
     # Required: e.g. postgresql+asyncpg://user:pass@host:5432/dbname
     database_url: str
+
+    # Required, no default: signs access JWTs. Generate with `openssl rand -hex 32`.
+    secret_key: SecretStr = Field(min_length=32)
+    access_ttl_min: int = Field(default=15, gt=0)
+    refresh_ttl_days: int = Field(default=7, gt=0)
+    # The refresh cookie is `Secure`; set COOKIE_SECURE=false only for local plain-http dev.
+    cookie_secure: bool = True
+    # Per client IP, shared by login and register.
+    auth_rate_limit_per_minute: int = Field(default=10, gt=0)
 
     # Dev/demo seed accounts, "email:role:Full Name" entries separated by commas.
     seed_users: str = (

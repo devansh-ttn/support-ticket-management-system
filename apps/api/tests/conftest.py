@@ -19,12 +19,15 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import NullPool
 
+from tests.factories import TEST_SECRET_KEY
+
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+asyncpg://tickets:tickets@localhost:5433/tickets_test"
 )
 # Must be set before `app.main` is imported anywhere: it builds the default app at import time.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ.setdefault("LOG_FORMAT", "console")
+os.environ["SECRET_KEY"] = TEST_SECRET_KEY
 
 from app.core.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
@@ -83,8 +86,14 @@ async def db_session(
 
 
 @pytest.fixture
+def app_settings(database_url: str) -> Settings:
+    """Override in a test module to change settings for its `client`."""
+    return Settings(database_url=database_url)
+
+
+@pytest.fixture
 async def client(
-    session_factory: async_sessionmaker[AsyncSession], database_url: str
+    session_factory: async_sessionmaker[AsyncSession], app_settings: Settings
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """HTTP client whose requests share the test's rolled-back transaction.
 
@@ -92,7 +101,7 @@ async def client(
     connection cannot cross event loops. So DB-backed tests drive the ASGI app in-process on
     the test's own loop with httpx. Tests that need no shared connection can use AsyncTestClient.
     """
-    app = create_app(Settings(database_url=database_url), session_factory=session_factory)
+    app = create_app(app_settings, session_factory=session_factory)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as http:
         yield http

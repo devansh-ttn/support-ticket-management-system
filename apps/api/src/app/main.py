@@ -3,9 +3,13 @@ from litestar.datastructures import State
 from litestar.di import Provide
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core.auth import build_auth_middleware, provide_actor
 from app.core.config import Settings, get_settings
+from app.core.errors import EXCEPTION_HANDLERS
 from app.core.logging import configure_logging
+from app.core.rate_limit import build_rate_limit_middleware
 from app.db.session import build_engine, build_session_factory, provide_session
+from app.routers.auth import AuthController
 from app.routers.health import HealthController
 
 
@@ -28,10 +32,16 @@ def create_app(
         if engine is not None:
             await engine.dispose()
 
-    api_v1 = Router(path="/api/v1", route_handlers=[HealthController])
+    api_v1 = Router(path="/api/v1", route_handlers=[HealthController, AuthController])
     return Litestar(
         route_handlers=[api_v1],
-        dependencies={"db_session": Provide(provide_session)},
+        dependencies={
+            "db_session": Provide(provide_session),
+            "settings": Provide(lambda: settings, sync_to_thread=False),
+            "actor": Provide(provide_actor, sync_to_thread=False),
+        },
+        middleware=[build_rate_limit_middleware(settings), build_auth_middleware(settings)],
+        exception_handlers=EXCEPTION_HANDLERS,
         # With an injected factory the app needs no lifespan, so tests can drive it in-process.
         state=State({"session_factory": session_factory} if session_factory else {}),
         on_startup=[] if session_factory else [on_startup],
