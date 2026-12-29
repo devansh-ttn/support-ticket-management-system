@@ -9,7 +9,7 @@ Source of truth: `requirements.md` (FR/NFR ids), `implementation-plan.md`, `acce
 - Tooling: Docker Compose, Ruff, mypy, ESLint 9, pre-commit, GitHub Actions.
 
 ## Layout
-- `apps/api` (Litestar: `src/app/{routers,services,repositories,models,schemas,core}`, `alembic/`, `tests/`)
+- `apps/api` (Litestar: `src/app/{routers,services,repositories,models,schemas,core,db}`, `alembic.ini`, `migrations/`, `entrypoint.sh`, `tests/`)
 - `apps/web` (`src/{app,features,components/ui,lib}`)
 - `docs/` (`phases/`, `architecture.md`, `api.md`), `.github/workflows/ci.yml`, `docker-compose*.yml`, `Makefile`, `.env.example`
 - Remote: `git@github.com:devansh-ttn/support-ticket-management-system.git`

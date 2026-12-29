@@ -19,8 +19,12 @@ cp .env.example .env        # then set POSTGRES_PASSWORD
 docker compose up --build   # or: make up
 ```
 
+On start, the API container applies migrations (`alembic upgrade head`) and then seeds the dev accounts
+(see [Database](#database)). If you change `POSTGRES_PASSWORD` after the first run, the old `pgdata` volume keeps the
+previous password: run `docker compose down -v` (this deletes local DB data) to start clean.
+
 - Web: <http://localhost:5173> (shows "API ok" when the backend is healthy)
-- API: <http://localhost:8000/api/v1/health>
+- API: <http://localhost:8000/api/v1/health> (liveness), <http://localhost:8000/api/v1/health/ready> (DB check, 503 when down)
 
 The web dev server proxies `/api` to the API, so the browser stays same-origin.
 
@@ -33,11 +37,30 @@ cd apps/api && uv sync && uv run uvicorn app.main:app --reload --app-dir src
 cd apps/web && pnpm install && pnpm dev
 ```
 
+## Database
+
+PostgreSQL 18 via async SQLAlchemy 2 (asyncpg). Schema is managed by Alembic (`apps/api/alembic.ini`, revisions in `apps/api/migrations/versions`).
+
+```bash
+make migrate                    # alembic upgrade head (also runs automatically on API start)
+make revision m="add tickets"   # autogenerate a revision from model changes, then review and format it
+make seed                       # idempotent: create any missing seed accounts
+```
+
+Rules: never edit a merged migration (add a new one), every migration must be reversible, and models must match
+migrations (`alembic check`, enforced by tests). Run Alembic directly with
+`docker compose run --rm api alembic <command>`, e.g. `downgrade -1`.
+
+**Seed accounts** (development and demo only) come from `SEED_USERS` (`email:role:Full Name`, comma separated) with the shared
+password `SEED_USER_PASSWORD`, which has no default: seeding fails without it. Defaults in `.env.example`:
+`admin@example.com`, `agent@example.com`, `user@example.com`. Existing accounts are never modified. Set `SEED_ON_START=false` to skip seeding on start.
+
 ## Quality gates
 
 ```bash
 make lint                      # Ruff, ESLint, mypy, tsc
-make test                      # pytest (coverage >= 70%), Vitest
+make test                      # pytest against a throwaway Postgres (coverage >= 70%), Vitest
+./scripts/test-backend.sh -q   # backend tests only; extra args go to pytest
 make fmt                       # Ruff autofix + format
 ./scripts/setup-githooks.sh    # one-time: install pre-commit / pre-push hooks
 ```
@@ -45,7 +68,7 @@ make fmt                       # Ruff autofix + format
 ## Layout
 
 ```
-apps/api   Litestar: src/app/{routers,services,repositories,models,schemas,core}, tests/
+apps/api   Litestar: src/app/{routers,services,repositories,models,schemas,core,db}, migrations/, tests/
 apps/web   React: src/{app,features,components/ui,lib}
 docker/    Dockerfiles (multi-stage)
 docs/      Phase plans

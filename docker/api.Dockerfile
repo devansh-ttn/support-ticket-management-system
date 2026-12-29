@@ -15,7 +15,10 @@ COPY apps/api/pyproject.toml apps/api/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project
 ENV PATH="/opt/venv/bin:$PATH" PYTHONPATH=/app/src
+COPY apps/api/alembic.ini apps/api/entrypoint.sh ./
+COPY apps/api/migrations ./migrations
 EXPOSE 8000
+ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "src"]
 
 # Runtime image: runtime deps only, non-root.
@@ -25,6 +28,9 @@ RUN useradd --system --uid 10001 --no-create-home app
 COPY --from=deps /opt/venv /opt/venv
 WORKDIR /app
 COPY apps/api/src ./src
+COPY apps/api/alembic.ini apps/api/entrypoint.sh ./
+COPY apps/api/migrations ./migrations
 USER app
 EXPOSE 8000
+ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
