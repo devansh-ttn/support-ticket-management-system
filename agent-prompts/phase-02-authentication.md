@@ -151,3 +151,7 @@
 
 > commit that log change and push both
 
+## 2026-12-29 23:27 (`phase-2-auth`)
+
+> run the docker compose smoke test
+
