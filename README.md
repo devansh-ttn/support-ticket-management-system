@@ -15,7 +15,7 @@ Requirements and plan: [requirements.md](requirements.md), [implementation-plan.
 Prerequisites: Docker with Compose.
 
 ```bash
-cp .env.example .env        # then set POSTGRES_PASSWORD
+cp .env.example .env        # then set POSTGRES_PASSWORD and SECRET_KEY
 docker compose up --build   # or: make up
 ```
 
@@ -54,6 +54,14 @@ migrations (`alembic check`, enforced by tests). Run Alembic directly with
 **Seed accounts** (development and demo only) come from `SEED_USERS` (`email:role:Full Name`, comma separated) with the shared
 password `SEED_USER_PASSWORD`, which has no default: seeding fails without it. Defaults in `.env.example`:
 `admin@example.com`, `agent@example.com`, `user@example.com`. Existing accounts are never modified. Set `SEED_ON_START=false` to skip seeding on start.
+
+## Authentication
+
+`POST /api/v1/auth/{register,login,refresh,logout}` and `GET /api/v1/auth/me`. Login returns a 15-minute access JWT
+(kept in SPA memory) and sets a 7-day opaque refresh token as an `httpOnly; SameSite=Strict` cookie scoped to
+`/api/v1/auth` (`Secure` unless `COOKIE_SECURE=false`). Refresh tokens rotate on every use and only their SHA-256 hash is
+stored in `sessions`. Presenting an already-rotated token revokes the whole session family. `refresh` and `logout` need
+the `X-Requested-With` header. Set `SECRET_KEY` (>= 32 chars, `openssl rand -hex 32`) in `.env`: the API refuses to start without it.
 
 ## Quality gates
 

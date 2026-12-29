@@ -2,9 +2,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 
+import { AppLayout } from '@/app/AppLayout'
 import { AppShell } from '@/app/AppShell'
+import { AuthProvider } from '@/features/auth/AuthProvider'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
+import { RegisterPage } from '@/features/auth/RegisterPage'
 
-const router = createBrowserRouter([{ path: '/', element: <AppShell /> }])
+function createAppRouter() {
+  return createBrowserRouter([
+    { path: '/login', element: <LoginPage /> },
+    { path: '/register', element: <RegisterPage /> },
+    {
+      element: <ProtectedRoute />,
+      children: [{ element: <AppLayout />, children: [{ path: '/', element: <AppShell /> }] }],
+    },
+  ])
+}
 
 export function App() {
   const [queryClient] = useState(
@@ -13,9 +27,13 @@ export function App() {
         defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
       }),
   )
+  // Built per mount (not at module scope) so tests start from the current URL each time.
+  const [router] = useState(createAppRouter)
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </QueryClientProvider>
   )
 }

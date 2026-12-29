@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Not started |
+| **Status** | In review |
 | **Depends on** | Phase 1 |
 | **Branch** | `phase-2-auth` |
 | **Requirements covered** | FR-1…4, §5.2 (primitives), NFR-3 |
@@ -16,36 +16,42 @@ Users can register, log in, stay logged in across reloads, refresh safely and lo
 
 ## Tasks
 ### Backend
-- [ ] `sessions` table and migration (token hash, family_id, user_agent, ip, expires_at, rotated_at, revoked_at)
-- [ ] Password hashing (argon2id) and password policy
-- [ ] JWT access tokens (`sub, role, jti, iat, exp`, type claim). Refresh tokens are opaque random values stored as SHA-256 hashes
-- [ ] `AuthService`: register, login, refresh (rotate + reuse detection → revoke family), logout, me
-- [ ] Routers: `POST /api/v1/auth/{register,login,refresh,logout}`, `GET /auth/me`
-- [ ] Refresh cookie: httpOnly, Secure (configurable for local http), SameSite=Strict, `Path=/api/v1/auth`
-- [ ] Authentication middleware or guard → `Actor(id, role)` injected into handlers
-- [ ] `require_roles(...)` helper and service-level `ensure_*` permission helpers
-- [ ] Rate limit on login and register
-- [ ] Constant-time, non-enumerating login failure (`INVALID_CREDENTIALS`)
+- [x] `sessions` table (created in Phase 1) and migration `a3f1c5d2b7e9` adding the missing columns (token hash, family_id, user_agent, ip, expires_at, rotated_at, revoked_at)
+- [x] Password hashing (argon2id) and password policy
+- [x] JWT access tokens (`sub, role, jti, iat, exp`, type claim). Refresh tokens are opaque random values stored as SHA-256 hashes
+- [x] `AuthService`: register, login, refresh (rotate + reuse detection → revoke family), logout, me
+- [x] Routers: `POST /api/v1/auth/{register,login,refresh,logout}`, `GET /auth/me`
+- [x] Refresh cookie: httpOnly, Secure (configurable for local http), SameSite=Strict, `Path=/api/v1/auth`
+- [x] Authentication middleware or guard → `Actor(id, role)` injected into handlers
+- [x] `require_roles(...)` helper and service-level `ensure_*` permission helpers
+- [x] Rate limit on login and register
+- [x] Constant-time, non-enumerating login failure (`INVALID_CREDENTIALS`)
 ### Frontend
-- [ ] Login and register pages (react-hook-form + zod), inline server errors
-- [ ] `AuthProvider`: in-memory access token, `useAuth`, silent refresh on load
-- [ ] API client with single-flight refresh on 401, then retry, else logout and redirect
-- [ ] `ProtectedRoute` and `RoleRoute`, return-to-intended-page
-- [ ] Header with user menu and logout
+- [x] Login and register pages (react-hook-form + zod), inline server errors
+- [x] `AuthProvider`: in-memory access token, `useAuth`, silent refresh on load
+- [x] API client with single-flight refresh on 401, then retry, else logout and redirect
+- [x] `ProtectedRoute` and `RoleRoute`, return-to-intended-page
+- [x] Header with the user's name/role and a logout button (no dropdown menu yet)
 ### Tests
-- [ ] Unit: JWT, hashing, policy. Integration: full lifecycle, rotation, reuse detection, logout, expiry, tamper, inactive user
-- [ ] Frontend: forms, session restore, concurrent-401 single refresh, protected redirect
+- [x] Unit: JWT, hashing, policy. Integration: full lifecycle, rotation, reuse detection, logout, expiry, tamper, inactive user
+- [x] Frontend: forms, session restore, concurrent-401 single refresh, protected redirect
 
 ## API / Schema Changes
-Table `sessions`. Endpoints listed above. Env: `SECRET_KEY`, `ACCESS_TTL_MIN`, `REFRESH_TTL_DAYS`, `COOKIE_SECURE`.
+Table `sessions`. Endpoints listed above. Env: `SECRET_KEY`, `ACCESS_TTL_MIN`, `REFRESH_TTL_DAYS`, `COOKIE_SECURE`, plus `AUTH_RATE_LIMIT_PER_MINUTE` (default 10 per IP, shared by login and register).
+
+Notes on the implemented contract:
+- `register` returns the profile (`201`); the SPA then calls `login`. Request/response use `name` (stored as `users.full_name`). Duplicate email: `409 EMAIL_ALREADY_REGISTERED`.
+- `refresh` and `logout` read the cookie and require the `X-Requested-With` header (`403 FORBIDDEN` without it). `logout` is idempotent and revokes the whole family.
+- Authentication is a Litestar middleware that is on by default. Public paths are listed in `core/auth.py::PUBLIC_PATHS`. It loads the user on every request, so deactivation and role changes apply immediately.
+- Reuse of a rotated refresh token commits the family revocation before answering `401`.
 
 ## Risks & Notes
 - CSRF: SameSite=Strict, a cookie path limited to the auth routes, and no cookie-authenticated state-changing routes other than refresh/logout. Refresh/logout also require a custom header (`X-Requested-With`).
 - Never log tokens or passwords.
 
 ## Definition of Done
-- [ ] Complete lifecycle works in the browser against compose
-- [ ] Rotation and reuse-detection tests pass
-- [ ] Only hashes stored. No tokens in logs
-- [ ] Auth-related acceptance criteria ticked
+- [ ] Complete lifecycle works in the browser against compose _(not run: the `docker compose up` smoke test was not run in this session. Run it before merging. Existing `.env` files need a `SECRET_KEY`, see `.env.example`)_
+- [x] Rotation and reuse-detection tests pass
+- [x] Only hashes stored. No tokens in logs _(hash storage tested; the code logs nothing auth-related. A log-redaction test lands with Phase 9)_
+- [x] Auth-related acceptance criteria ticked
 - [ ] Lint, types, tests, CI green. PR merged

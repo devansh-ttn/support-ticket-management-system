@@ -7,9 +7,11 @@ dependencies = [
     "alembic>=1.14,<2",
     "argon2-cffi>=23.1,<26",
     "asyncpg>=0.30,<1",
+    "email-validator>=2.4.0",
     "litestar[standard]>=2.15,<3",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
+    "pyjwt>=2.15.1",
     "sqlalchemy[asyncio]>=2.0.36,<3",
     "structlog>=25.1,<26",
 ]
@@ -55,6 +57,9 @@ pythonpath = ["src"]
 
 [tool.coverage.run]
 source = ["app"]
+# SQLAlchemy async runs query code in greenlets; without this, lines after an `await` on the
+# session are reported as unexecuted.
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
 fail_under = 70

@@ -13,13 +13,13 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Production backend image is multi-stage and runs as non-root
 
 ### Auth & Users (FR-1…8)
-- [ ] Register creates a `user`-role account and can't create agent or admin
-- [ ] Login returns an access token and sets an httpOnly, Secure, SameSite=Strict refresh cookie
-- [ ] Refresh issues a new access token and rotates the refresh token. The old one stops working
-- [ ] Reusing a rotated refresh token revokes the whole session family
-- [ ] Logout invalidates the session. Refresh afterwards returns 401
-- [ ] Sessions persist in the DB. Only token hashes are stored
-- [ ] `GET /auth/me` returns the profile. Reloading the SPA restores the session
+- [x] Register creates a `user`-role account and can't create agent or admin _(`apps/api/tests/integration/test_auth_api.py::test_register_cannot_choose_a_role`)_
+- [x] Login returns an access token and sets an httpOnly, Secure, SameSite=Strict refresh cookie _(`apps/api/tests/integration/test_auth_api.py::test_login_returns_access_token_and_refresh_cookie`)_
+- [x] Refresh issues a new access token and rotates the refresh token. The old one stops working _(`apps/api/tests/integration/test_auth_api.py::test_refresh_rotates_the_token`, `::test_rotated_token_stops_working_and_reuse_revokes_the_family`)_
+- [x] Reusing a rotated refresh token revokes the whole session family _(`apps/api/tests/integration/test_auth_api.py::test_rotated_token_stops_working_and_reuse_revokes_the_family`)_
+- [x] Logout invalidates the session. Refresh afterwards returns 401 _(`apps/api/tests/integration/test_auth_api.py::test_logout_invalidates_the_session_and_clears_the_cookie`)_
+- [x] Sessions persist in the DB. Only token hashes are stored _(`apps/api/tests/integration/test_auth_api.py::test_login_stores_only_the_token_hash`)_
+- [x] `GET /auth/me` returns the profile. Reloading the SPA restores the session _(`apps/api/tests/integration/test_auth_api.py::test_me_returns_profile`, `apps/web/src/features/auth/auth-flow.test.tsx` (reload restores session))_
 - [x] Seeded admin, agent and user accounts exist (from `SEED_USERS`, `SEED_USER_PASSWORD`) _(`tests/integration/test_seed.py`)_
 - [ ] `GET /users`: admin only. `GET /users/{id}`: admin and agent. `GET /users/team`: any authenticated user, returns only agents and admins
 - [ ] `POST/PATCH/DELETE /users` return `501 NOT_IMPLEMENTED`
@@ -61,7 +61,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Commenting on closed or cancelled tickets is allowed (see open question 5)
 
 ### Frontend (FR-26…32, NFR-11)
-- [ ] Login and register pages. Unauthenticated users are redirected to login and returned to the intended page afterwards
+- [x] Login and register pages. Unauthenticated users are redirected to login and returned to the intended page afterwards _(`apps/web/src/features/auth/auth-flow.test.tsx`)_
 - [ ] Dashboard shows the ticket list and a Kanban view. Kanban link and route are hidden from the `user` role
 - [ ] Kanban drag-and-drop (mouse, touch, keyboard) changes status. Rejected moves roll back with an error toast. Users get no drag affordance. Terminal cards don't move
 - [ ] Debounced header search and a filter bar drive the list API (state kept in the URL)
@@ -72,8 +72,8 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Export button downloads the CSV
 
 ## Validation
-- [ ] Email format valid and unique (case-insensitive)
-- [ ] Password: 8–128 chars, at least one letter and one digit
+- [x] Email format valid and unique (case-insensitive) _(`apps/api/tests/integration/test_auth_api.py::test_register_validation_returns_422`, `::test_register_duplicate_email_is_409_case_insensitive`)_
+- [x] Password: 8–128 chars, at least one letter and one digit _(`apps/api/tests/unit/test_security.py::test_password_policy`, `apps/api/tests/integration/test_auth_api.py::test_register_validation_returns_422`)_
 - [ ] Name is required. Title 3–200, description 1–5000, comment body 1–2000
 - [ ] Inputs are trimmed. Whitespace-only strings are rejected
 - [ ] Priority and status accept only enum values. `assignedToId` must be a UUID or null
@@ -92,7 +92,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Passwords, tokens, cookies and authorization headers never appear in logs (tested)
 - [ ] 5xx errors log the traceback server-side only
 - [ ] Unknown routes and wrong methods return enveloped 404 and 405
-- [ ] Expired or invalid access tokens return 401. Invalid refresh token or logged-out session returns 401
+- [x] Expired or invalid access tokens return 401. Invalid refresh token or logged-out session returns 401 _(`apps/api/tests/integration/test_auth_api.py::test_me_rejects_expired_token`, `::test_refresh_with_missing_or_unknown_token_is_401`)_
 - [ ] Frontend maps envelopes to inline alerts or toasts (401 → refresh then retry or logout, 403, 404, 422 to fields, 5xx and network failure)
 - [ ] A React error boundary prevents a blank screen
 
