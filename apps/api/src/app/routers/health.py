@@ -2,6 +2,7 @@ from litestar import Controller, Response, get
 from litestar.di import NamedDependency
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.request_context import current_request_id
 from app.routers.responses import error_responses
 from app.schemas.common import Envelope, ErrorBody, ErrorEnvelope, HealthStatus
 from app.services.health import HealthService
@@ -26,7 +27,10 @@ class HealthController(Controller):
         return Response(
             ErrorEnvelope(
                 error=ErrorBody(
-                    code="SERVICE_UNAVAILABLE", message="Database unavailable", details=None
+                    code="SERVICE_UNAVAILABLE",
+                    message="Database unavailable",
+                    details=None,
+                    request_id=current_request_id(),
                 )
             ),
             status_code=503,

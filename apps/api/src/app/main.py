@@ -2,6 +2,7 @@ from litestar import Litestar, Router
 from litestar.datastructures import State
 from litestar.di import Provide
 from litestar.plugins.pydantic import PydanticPlugin
+from litestar.types import LifeSpanReceive, LifeSpanScope, LifeSpanSend, Receive, Scope, Send
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.auth import build_auth_middleware, provide_actor
@@ -9,12 +10,25 @@ from app.core.config import Settings, get_settings
 from app.core.errors import EXCEPTION_HANDLERS
 from app.core.logging import configure_logging
 from app.core.rate_limit import build_rate_limit_middleware
+from app.core.request_context import run_with_request_context
 from app.db.session import build_engine, build_session_factory, provide_session
 from app.routers.auth import AuthController
 from app.routers.comments import CommentController
 from app.routers.health import HealthController
 from app.routers.tickets import TicketController
 from app.routers.users import UserController
+
+
+class TicketApp(Litestar):
+    """Litestar app that gives every HTTP request an id, a log context and an access-log line."""
+
+    async def __call__(
+        self,
+        scope: Scope | LifeSpanScope,
+        receive: Receive | LifeSpanReceive,
+        send: Send | LifeSpanSend,
+    ) -> None:
+        await run_with_request_context(super().__call__, scope, receive, send)
 
 
 def create_app(
@@ -46,7 +60,7 @@ def create_app(
             UserController,
         ],
     )
-    return Litestar(
+    return TicketApp(
         route_handlers=[api_v1],
         dependencies={
             "db_session": Provide(provide_session),

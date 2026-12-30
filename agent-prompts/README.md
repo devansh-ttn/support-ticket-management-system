@@ -30,3 +30,4 @@ This folder documents **meaningful prompts only**, one file per phase, written w
 | [phase-06-state-machine.md](phase-06-state-machine.md) | 6 — State machine and assignment |
 | [phase-07-dashboard-darkmode-responsive.md](phase-07-dashboard-darkmode-responsive.md) | 7 — Dashboard, Kanban, dark mode, responsive |
 | [phase-08-csv-export.md](phase-08-csv-export.md) | 8 — CSV export |
+| [phase-09-error-handling-polish.md](phase-09-error-handling-polish.md) | 9 — Error handling and polish |

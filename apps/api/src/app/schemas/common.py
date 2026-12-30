@@ -25,9 +25,12 @@ class PagedEnvelope[T](BaseModel):
 
 
 class ErrorBody(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
     code: str
     message: str
     details: object | None = None
+    request_id: str | None = None
 
 
 class ErrorEnvelope(BaseModel):

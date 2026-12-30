@@ -11,21 +11,41 @@ export type ApiSuccess<T> = { success: true; data: T; meta?: PageMeta }
 
 type ErrorEnvelope = {
   success: false
-  error: { code: string; message: string; details?: unknown }
+  error: { code: string; message: string; details?: unknown; requestId?: string }
 }
 
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly details: unknown
+  /** Server request id (`X-Request-ID`), to quote when reporting a problem. */
+  readonly requestId: string | null
 
-  constructor(status: number, code: string, message: string, details?: unknown) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: unknown,
+    requestId?: string | null,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.details = details
+    this.requestId = requestId ?? null
   }
+}
+
+function errorFrom(response: Response, payload: ErrorEnvelope | null): ApiError {
+  const error = payload?.error
+  return new ApiError(
+    response.status,
+    error?.code ?? 'UNKNOWN_ERROR',
+    error?.message ?? `Request failed with status ${response.status}`,
+    error?.details,
+    error?.requestId ?? response.headers.get('X-Request-ID'),
+  )
 }
 
 const BASE = '/api/v1'
@@ -70,13 +90,7 @@ async function sendEnvelope<T>(
 
   const payload: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    const error = (payload as ErrorEnvelope | null)?.error
-    throw new ApiError(
-      response.status,
-      error?.code ?? 'UNKNOWN_ERROR',
-      error?.message ?? `Request failed with status ${response.status}`,
-      error?.details,
-    )
+    throw errorFrom(response, payload as ErrorEnvelope | null)
   }
   // 204 No Content (DELETE) has no envelope to read.
   if (response.status === 204) return { success: true, data: undefined as T }
@@ -178,13 +192,7 @@ async function fetchBlob(path: string): Promise<Response> {
     throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server')
   }
   if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as ErrorEnvelope | null
-    throw new ApiError(
-      response.status,
-      payload?.error?.code ?? 'UNKNOWN_ERROR',
-      payload?.error?.message ?? `Request failed with status ${response.status}`,
-      payload?.error?.details,
-    )
+    throw errorFrom(response, (await response.json().catch(() => null)) as ErrorEnvelope | null)
   }
   return response
 }

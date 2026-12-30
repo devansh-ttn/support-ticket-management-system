@@ -9,7 +9,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [x] Migrations auto-upgrade on backend startup. Seeding runs idempotently _(`apps/api/entrypoint.sh`; `tests/integration/test_seed.py`; compose boot checked manually)_
 - [x] `GET /health` returns 200. `GET /health/ready` returns 200 only when the DB is reachable (503 otherwise) _(`tests/integration/test_health.py`)_
 - [x] Alembic migrations upgrade from an empty DB and downgrade cleanly in dev. Models and migrations have no drift _(`tests/integration/test_migrations.py`)_
-- [ ] Layering holds (routers → services → repositories → models), checked by an import-lint test
+- [x] Layering holds (routers → services → repositories → models), checked by an import-lint test _(`apps/api/tests/unit/test_layering.py`)_
 - [ ] Production backend image is multi-stage and runs as non-root
 
 ### Auth & Users (FR-1…8)
@@ -83,18 +83,18 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Frontend forms mirror server rules and show server field errors inline
 
 ## Error Handling (NFR-2, NFR-4, FR-32)
-- [ ] Success responses match `{success: true, data, meta?}`. Errors match `{success: false, error: {code, message, details}}`
-- [ ] Mapping verified: 400 `INVALID_STATUS_TRANSITION`, 401, 403, 404, 409, 422, 429, 500, 501
-- [ ] Validation errors list each failing field in `details`
-- [ ] Unhandled exceptions return a generic 500 with no stack trace or SQL. The full error is logged with the request id
-- [ ] Every response has `X-Request-ID`. A valid inbound value is echoed, and the id appears in logs and error bodies
-- [ ] All backend logs go through structlog: JSON in production, console in dev. Request id, method, path, status and duration are on each request log
-- [ ] Passwords, tokens, cookies and authorization headers never appear in logs (tested)
-- [ ] 5xx errors log the traceback server-side only
-- [ ] Unknown routes and wrong methods return enveloped 404 and 405
+- [x] Success responses match `{success: true, data, meta?}`. Errors match `{success: false, error: {code, message, details}}` _(`apps/api/tests/integration/test_error_contract.py::test_missing_token_is_401_envelope` and siblings over every route; success shape in `test_health.py::test_health_returns_ok_envelope`)_
+- [x] Mapping verified: 400 `INVALID_STATUS_TRANSITION`, 401, 403, 404, 409, 422, 429, 500, 501 _(`test_error_contract.py::test_forbidden_is_403_envelope`, `::test_missing_resource_is_404_envelope`, `::test_rate_limited_is_429_envelope`, `::test_unexpected_failure_is_generic_500_envelope`; 400 `test_ticket_status.py`; 409 `tests/unit/test_error_handlers.py::test_unique_violation_maps_to_409_without_sql`; 501 `::test_not_implemented_error_is_501` (no route returns 501 yet))_
+- [x] Validation errors list each failing field in `details` _(`test_error_contract.py::test_invalid_input_is_422_envelope_with_field_details`)_
+- [x] Unhandled exceptions return a generic 500 with no stack trace or SQL. The full error is logged with the request id _(`test_error_contract.py::test_unexpected_failure_is_generic_500_envelope`, `tests/integration/test_request_id.py::test_unhandled_error_logs_traceback_with_id_but_not_in_body`)_
+- [x] Every response has `X-Request-ID`. A valid inbound value is echoed, and the id appears in logs and error bodies _(`test_request_id.py::test_request_id_is_generated_when_absent`, `::test_valid_inbound_request_id_is_echoed`, `::test_malformed_inbound_request_id_is_replaced`, `::test_error_body_carries_the_same_request_id`, `::test_streamed_export_response_has_request_id`, `::test_access_log_has_request_fields`)_
+- [x] All backend logs go through structlog: JSON in production, console in dev. Request id, method, path, status and duration are on each request log _(`test_request_id.py::test_access_log_has_request_fields`, `tests/unit/test_logging.py::test_json_log_line`, `::test_stdlib_logs_are_redacted_too`; Ruff `T20` bans `print`)_
+- [x] Passwords, tokens, cookies and authorization headers never appear in logs (tested) _(`tests/unit/test_logging.py::test_sensitive_fields_are_redacted`)_
+- [x] 5xx errors log the traceback server-side only _(`test_request_id.py::test_unhandled_error_logs_traceback_with_id_but_not_in_body`)_
+- [x] Unknown routes and wrong methods return enveloped 404 and 405 _(`test_error_contract.py::test_unknown_route_is_404_envelope`, `::test_wrong_method_is_405_envelope`)_
 - [x] Expired or invalid access tokens return 401. Invalid refresh token or logged-out session returns 401 _(`apps/api/tests/integration/test_auth_api.py::test_me_rejects_expired_token`, `::test_refresh_with_missing_or_unknown_token_is_401`)_
-- [ ] Frontend maps envelopes to inline alerts or toasts (401 → refresh then retry or logout, 403, 404, 422 to fields, 5xx and network failure)
-- [ ] A React error boundary prevents a blank screen
+- [x] Frontend maps envelopes to inline alerts or toasts (401 → refresh then retry or logout, 403, 404, 422 to fields, 5xx and network failure) _(`apps/web/src/app/error-handling.test.tsx` (5xx, network, 403 toast; 404 and 403 pages; 401 to login), `src/app/no-toast.test.tsx`, `src/lib/errors.test.ts` (422 to fields), `src/lib/api.test.ts` (401 refresh))_
+- [x] A React error boundary prevents a blank screen _(`apps/web/src/app/error-handling.test.tsx::the error boundary shows a recovery action instead of a blank screen`)_
 
 ## Testing (NFR-7, NFR-8)
 - [ ] Backend coverage ≥ 70%, enforced with `--cov-fail-under=70` in CI

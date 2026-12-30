@@ -198,7 +198,12 @@ async def test_login_failures_are_indistinguishable(
     for response in (wrong_password, unknown_email, deactivated):
         assert response.status_code == 401
         assert "set-cookie" not in response.headers
-    assert wrong_password.json() == unknown_email.json() == deactivated.json()
+    # The request id legitimately differs per response; everything else must be identical.
+    bodies = [
+        r.json()["error"] | {"requestId": None}
+        for r in (wrong_password, unknown_email, deactivated)
+    ]
+    assert bodies[0] == bodies[1] == bodies[2]
     assert wrong_password.json()["error"]["code"] == "INVALID_CREDENTIALS"
 
 
