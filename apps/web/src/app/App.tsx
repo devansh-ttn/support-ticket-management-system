@@ -6,8 +6,10 @@ import { AppLayout } from '@/app/AppLayout'
 import { AppShell } from '@/app/AppShell'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
-import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
+import { ProtectedRoute, RoleRoute } from '@/features/auth/ProtectedRoute'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { KanbanPage } from '@/features/kanban/KanbanPage'
+import { ThemeProvider } from '@/features/theme/ThemeProvider'
 import { CreateTicketPage } from '@/features/tickets/CreateTicketPage'
 import { TicketDetailPage } from '@/features/tickets/TicketDetailPage'
 
@@ -22,6 +24,10 @@ function createAppRouter() {
           element: <AppLayout />,
           children: [
             { path: '/', element: <AppShell /> },
+            {
+              element: <RoleRoute roles={['agent', 'admin']} />,
+              children: [{ path: '/kanban', element: <KanbanPage /> }],
+            },
             { path: '/tickets/new', element: <CreateTicketPage /> },
             { path: '/tickets/:id', element: <TicketDetailPage /> },
           ],
@@ -41,10 +47,12 @@ export function App() {
   // Built per mount (not at module scope) so tests start from the current URL each time.
   const [router] = useState(createAppRouter)
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   )
 }

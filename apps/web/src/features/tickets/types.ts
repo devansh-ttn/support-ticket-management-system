@@ -35,6 +35,12 @@ export type CommentPage = { items: Comment[]; meta: PageMeta }
 
 export const COMMENT_MAX_LENGTH = 2000
 
+export type TicketStats = {
+  total: number
+  byStatus: Record<TicketStatus, number>
+  byPriority: Record<Priority, number>
+}
+
 export type TicketList = { items: Ticket[]; meta: PageMeta }
 
 /** List query state. This is exactly what lives in the URL (page 1 and no filters are omitted). */
@@ -43,6 +49,8 @@ export type TicketListParams = {
   search: string
   status: TicketStatus[]
   priority: Priority[]
+  /** Only the Kanban board sets this (a whole column per request); the list uses the default. */
+  pageSize?: number
 }
 
 export type TeamMember = {
