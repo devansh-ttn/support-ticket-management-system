@@ -12,6 +12,7 @@ paths:
 - Repositories: SQLAlchemy queries only. No authorization logic. Use the query-object pattern (`TicketFilter`, pagination).
 - Pydantic schemas are separate from ORM models. Reject unknown body fields. Trim strings and reject whitespace-only.
 - Status transitions live in one pure, table-driven domain module.
+- OpenAPI naming: every controller sets `tags` to one Title Case name (`Auth`, `Health`, `Tickets`, `Users`) so endpoints group by router. Every handler has a Title Case `summary` and documents its error responses, so the spec is complete and consistent. Wire error `code` values stay `UPPER_SNAKE_CASE` (see Errors).
 
 ## Errors
 - Raise domain exceptions in services (`NotFoundError`, `ForbiddenError`, `InvalidStatusTransitionError`, `TicketNotEditableError`, ...). Global handlers map them to HTTP.

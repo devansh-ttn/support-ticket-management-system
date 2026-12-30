@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.actor import Actor
 from app.core.config import Settings
 from app.core.errors import ForbiddenError
+from app.routers.responses import error_responses
 from app.schemas.auth import LoginRequest, MessageOut, RegisterRequest, TokenOut, UserOut
 from app.schemas.common import Envelope
 from app.services.auth import AuthService, ClientInfo, IssuedTokens
@@ -63,8 +64,13 @@ def _token_response(settings: Settings, issued: IssuedTokens) -> Response[Envelo
 
 class AuthController(Controller):
     path = "/auth"
+    tags = ["Auth"]
 
-    @post("/register", summary="Register a new user-role account")
+    @post(
+        "/register",
+        summary="Register a New User-Role Account",
+        responses=error_responses(409, 422, 429),
+    )
     async def register(
         self,
         data: Annotated[RegisterRequest, Body()],
@@ -76,7 +82,12 @@ class AuthController(Controller):
         )
         return Response(Envelope(data=UserOut.from_user(user)), status_code=HTTP_201_CREATED)
 
-    @post("/login", summary="Log in and receive an access token plus refresh cookie")
+    @post(
+        "/login",
+        status_code=HTTP_200_OK,
+        summary="Log In and Receive an Access Token Plus Refresh Cookie",
+        responses=error_responses(401, 422, 429),
+    )
     async def login(
         self,
         request: Request[Any, Any, Any],
@@ -89,7 +100,12 @@ class AuthController(Controller):
         )
         return _token_response(settings, issued)
 
-    @post("/refresh", summary="Rotate the refresh token and issue a new access token")
+    @post(
+        "/refresh",
+        status_code=HTTP_200_OK,
+        summary="Rotate the Refresh Token and Issue a New Access Token",
+        responses=error_responses(401, 403, 429),
+    )
     async def refresh(
         self,
         request: Request[Any, Any, Any],
@@ -102,7 +118,12 @@ class AuthController(Controller):
         )
         return _token_response(settings, issued)
 
-    @post("/logout", summary="Invalidate the session server-side and clear the cookie")
+    @post(
+        "/logout",
+        status_code=HTTP_200_OK,
+        summary="Invalidate the Session Server-Side and Clear the Cookie",
+        responses=error_responses(403, 429),
+    )
     async def logout(
         self,
         request: Request[Any, Any, Any],
@@ -117,7 +138,7 @@ class AuthController(Controller):
             cookies=[_refresh_cookie(settings, "", max_age=0)],
         )
 
-    @get("/me", summary="Current user profile")
+    @get("/me", summary="Current User Profile", responses=error_responses(401))
     async def me(
         self,
         actor: NamedDependency[Actor],
