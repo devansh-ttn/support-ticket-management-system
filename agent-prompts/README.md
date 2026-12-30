@@ -25,3 +25,10 @@ This folder documents **meaningful prompts only**, one file per phase, written w
 | [phase-01-database-migrations.md](phase-01-database-migrations.md) | 1 — Database and migrations |
 | [phase-02-authentication.md](phase-02-authentication.md) | 2 — Authentication |
 | [phase-03-ticket-crud.md](phase-03-ticket-crud.md) | 3 — Tickets, visibility and assignment |
+| [phase-04-listing-search-filters.md](phase-04-listing-search-filters.md) | 4 — Listing, search and filters |
+| [phase-05-comments.md](phase-05-comments.md) | 5 — Comments |
+| [phase-06-state-machine.md](phase-06-state-machine.md) | 6 — State machine and assignment |
+| [phase-07-dashboard-darkmode-responsive.md](phase-07-dashboard-darkmode-responsive.md) | 7 — Dashboard, Kanban, dark mode, responsive |
+| [phase-08-csv-export.md](phase-08-csv-export.md) | 8 — CSV export |
+| [phase-09-error-handling-polish.md](phase-09-error-handling-polish.md) | 9 — Error handling and polish |
+| [phase-10-production-readiness.md](phase-10-production-readiness.md) | 10 — Production readiness |

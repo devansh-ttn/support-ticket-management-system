@@ -1,0 +1,2 @@
+# False positive: a dummy password literal in the log-redaction unit test.
+5c3661abd544fe818d49fbb962c97a8b048229a5:apps/api/tests/unit/test_logging.py:generic-api-key:26

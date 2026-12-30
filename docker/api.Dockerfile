@@ -32,5 +32,11 @@ COPY apps/api/alembic.ini apps/api/entrypoint.sh ./
 COPY apps/api/migrations ./migrations
 USER app
 EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)"]
 ENTRYPOINT ["/app/entrypoint.sh"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# SIGTERM is delivered to uvicorn (exec in entrypoint), which drains requests then runs the
+# app shutdown hook that disposes the DB pool. --proxy-headers makes the rate limiter see the
+# real client IP behind nginx; the prod compose file never publishes the API port.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", \
+     "--proxy-headers", "--forwarded-allow-ips=*", "--timeout-graceful-shutdown", "20"]

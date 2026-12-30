@@ -45,6 +45,19 @@ class Ticket(Base):
         Index("ix_tickets_assignee_id", "assignee_id"),
         Index("ix_tickets_creator_id", "creator_id"),
         Index("ix_tickets_created_at", "created_at"),
+        # Trigram indexes keep ILIKE '%term%' search off a sequential scan (FR-21, NFR-5).
+        Index(
+            "ix_tickets_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_tickets_description_trgm",
+            "description",
+            postgresql_using="gin",
+            postgresql_ops={"description": "gin_trgm_ops"},
+        ),
     )
 
     title: Mapped[str] = mapped_column(String(200))

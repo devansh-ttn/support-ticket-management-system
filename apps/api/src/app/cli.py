@@ -24,7 +24,11 @@ async def run_seed() -> int:
         logger.error("seed_failed", reason=str(exc))
         return 1
 
-    engine = build_engine(settings.database_url)
+    engine = build_engine(
+        settings.database_url,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+    )
     try:
         async with build_session_factory(engine)() as session:
             created = await seed_users(session, specs, password.get_secret_value())
