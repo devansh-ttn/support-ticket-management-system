@@ -1,7 +1,14 @@
 import { http, HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 
-import { ApiError, apiGet, apiPost, setAccessToken, setSessionLostHandler } from '@/lib/api'
+import {
+  ApiError,
+  apiDelete,
+  apiGet,
+  apiPost,
+  setAccessToken,
+  setSessionLostHandler,
+} from '@/lib/api'
 import { fail, ok, tokenResponse } from '@/test/auth-mocks'
 import { server } from '@/test/server'
 
@@ -125,4 +132,10 @@ test('network failures and non-JSON error pages become ApiErrors', async () => {
 
   server.use(http.get('*/api/v1/bad-gateway', () => new HttpResponse('<html>', { status: 502 })))
   await expect(apiGet('/bad-gateway')).rejects.toMatchObject({ status: 502, code: 'UNKNOWN_ERROR' })
+})
+
+test('a 204 response resolves without an envelope', async () => {
+  setAccessToken('fresh')
+  server.use(http.delete('*/api/v1/things/1', () => new HttpResponse(null, { status: 204 })))
+  await expect(apiDelete('/things/1')).resolves.toBeUndefined()
 })

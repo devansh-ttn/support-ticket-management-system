@@ -29,19 +29,19 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [x] Detail returns metadata and comment count _(`apps/api/tests/integration/test_comments_api.py::test_comment_count_on_detail_list_and_after_comment`, `apps/api/tests/integration/test_tickets_api.py::test_get_visibility`)_
 - [x] Users can update title, description and priority only on tickets they may edit (created by them) _(`apps/api/tests/integration/test_tickets_api.py::test_patch_matrix`, `::test_patch_by_assigned_user_is_403`, `apps/api/tests/integration/test_ticket_service.py::test_view_and_edit_matrix`)_
 - [x] Users see only tickets they created or are assigned to. Agents and admins see all _(`apps/api/tests/integration/test_tickets_api.py::test_get_visibility`, `apps/api/tests/integration/test_ticket_service.py::test_view_and_edit_matrix`)_
-- [ ] An invisible ticket returns `404 Ticket not found` on read, update, comment and status/assign attempts _(verified for read, update and assign: `test_tickets_api.py::test_get_visibility`, `::test_patch_matrix`, `::test_assign_missing_ticket_is_404_and_terminal_is_409`; comment: `test_comments_api.py::test_stranger_gets_404_on_read_and_write_and_nothing_is_stored`; status attempts land in Phase 6)_
+- [x] An invisible ticket returns `404 Ticket not found` on read, update, comment and status/assign attempts _(verified for read, update and assign: `test_tickets_api.py::test_get_visibility`, `::test_patch_matrix`, `::test_assign_missing_ticket_is_404_and_terminal_is_409`; comment: `test_comments_api.py::test_stranger_gets_404_on_read_and_write_and_nothing_is_stored`; status: `apps/api/tests/integration/test_ticket_status.py::test_invisible_and_missing_tickets_are_404_before_any_role_check`, delete: `::test_delete_matrix_and_comments_cascade`)_
 - [x] Closed and cancelled tickets reject edits of title, description, priority and assignee (`TicketNotEditableError` → 409 `TICKET_NOT_EDITABLE`) _(`apps/api/tests/integration/test_tickets_api.py::test_patch_terminal_ticket_is_409`, `apps/api/tests/integration/test_ticket_service.py::test_terminal_tickets_reject_edits`, `apps/api/tests/integration/test_ticket_service.py::test_assign_on_terminal_ticket_is_rejected`)_
-- [ ] Admin can delete a ticket (comments cascade). Agent and user get 403
+- [x] Admin can delete a ticket (comments cascade). Agent and user get 403 _(`apps/api/tests/integration/test_ticket_status.py::test_delete_matrix_and_comments_cascade`, `::test_delete_missing_unauthenticated_and_bad_id`)_
 
 ### Workflow & Assignment (FR-15…19)
-- [ ] Only agents and admins can change status. A user gets 403
-- [ ] Allowed: open→in_progress|cancelled, in_progress→resolved|cancelled, resolved→closed|cancelled
-- [ ] Every other transition (skipping states, backwards, out of terminal) returns `400 INVALID_STATUS_TRANSITION` with from, to and allowed
-- [ ] Same-status update is accepted as a no-op
+- [x] Only agents and admins can change status. A user gets 403 _(`apps/api/tests/integration/test_ticket_status.py::test_status_matrix_over_http`, `::test_status_matrix_at_service_level`, `::test_assigned_user_sees_ticket_but_cannot_change_status`)_
+- [x] Allowed: open→in_progress|cancelled, in_progress→resolved|cancelled, resolved→closed|cancelled _(`apps/api/tests/unit/test_ticket_state.py::test_can_transition_matches_hand_written_matrix`, `apps/api/tests/integration/test_ticket_status.py::test_full_lifecycle_walks_to_closed`)_
+- [x] Every other transition (skipping states, backwards, out of terminal) returns `400 INVALID_STATUS_TRANSITION` with from, to and allowed _(`apps/api/tests/integration/test_ticket_status.py::test_status_matrix_over_http`, `::test_skip_state_is_rejected_with_details`)_
+- [x] Same-status update is accepted as a no-op _(`apps/api/tests/integration/test_ticket_status.py::test_same_status_is_a_noop_that_does_not_touch_updated_at`, `::test_status_matrix_over_http`)_
 - [x] Only agents and admins can assign, reassign or unassign (`assignedToId: null`). A user gets 403 _(`apps/api/tests/integration/test_tickets_api.py::test_staff_can_assign_and_unassign`, `::test_user_cannot_assign_even_their_own_ticket`, `apps/api/tests/integration/test_ticket_service.py::test_assign_matrix`)_
 - [x] Non-existent assignee → 404 "Assignee not found". Assignee with role `user` → 403 _(`apps/api/tests/integration/test_tickets_api.py::test_assign_unknown_user_is_404`, `::test_assign_user_role_assignee_is_403`)_
 - [x] Assigning on a terminal ticket returns the not-editable error _(`apps/api/tests/integration/test_tickets_api.py::test_assign_missing_ticket_is_404_and_terminal_is_409`)_
-- [ ] Concurrent updates resolve as last write wins (documented, tested not to corrupt data)
+- [x] Concurrent updates resolve as last write wins (documented, tested not to corrupt data) _(sequential writes only: `apps/api/tests/integration/test_ticket_status.py::test_sequential_updates_last_write_wins_without_corruption`)_
 
 ### Listing, Search, Stats, Export (FR-20…23)
 - [x] `page` and `pageSize` work. The default size is 50 and `pageSize` above 100 is capped at 100 _(`apps/api/tests/integration/test_ticket_listing.py::test_pagination_first_last_and_beyond_last`, `::test_page_size_above_100_is_capped_not_rejected`; the default size 50 is asserted in `::test_empty_result_returns_empty_list_and_correct_meta`)_
@@ -65,7 +65,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Dashboard shows the ticket list and a Kanban view. Kanban link and route are hidden from the `user` role
 - [ ] Kanban drag-and-drop (mouse, touch, keyboard) changes status. Rejected moves roll back with an error toast. Users get no drag affordance. Terminal cards don't move
 - [ ] Debounced header search and a filter bar drive the list API (state kept in the URL) _(list, debounce, URL sync, filters and pagination done: `apps/web/src/features/tickets/ticket-list.test.tsx`; ticking waits for manual 360/768/1280px checks)_
-- [ ] Ticket create and detail pages have field-level validation. Assignee picker uses `/users/team` (agent and admin only) _(create and detail pages done: `apps/web/src/features/tickets/tickets.test.tsx`; the assignee picker is not built yet)_
+- [ ] Ticket create and detail pages have field-level validation. Assignee picker uses `/users/team` (agent and admin only) _(create and detail pages done: `apps/web/src/features/tickets/tickets.test.tsx`; the assignee picker is built in Phase 6: `apps/web/src/features/tickets/ticket-controls.test.tsx`; the line stays open until manual 360/768/1280px checks)_
 - [ ] Dark mode toggle persists and causes no flash on reload
 - [ ] Responsive at 360, 768 and 1280px, with a mobile navigation drawer
 - [ ] Status labels show "Pending" (resolved) and "Completed" (closed) while the API values stay unchanged

@@ -5,14 +5,20 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
-from app.core.errors import ForbiddenError, NotFoundError, TicketNotEditableError
-from app.models.ticket import TERMINAL_STATUSES, Ticket
+from app.core.errors import (
+    ForbiddenError,
+    InvalidStatusTransitionError,
+    NotFoundError,
+    TicketNotEditableError,
+)
+from app.domain.ticket_state import allowed_next, can_transition
+from app.models.ticket import TERMINAL_STATUSES, Ticket, TicketStatus
 from app.models.user import Role
 from app.repositories.ticket import TicketRepository, TicketRow
 from app.repositories.user import UserRepository
 from app.schemas.ticket import TicketCreate
 from app.schemas.ticket_query import Page, TicketFilter
-from app.services.permissions import ensure_staff
+from app.services.permissions import ensure_admin, ensure_staff
 
 TICKET_NOT_FOUND = "Ticket not found"
 ASSIGNABLE_ROLES = (Role.AGENT, Role.ADMIN)
@@ -85,6 +91,33 @@ class TicketService:
         await self.tickets.session.flush()
         await self.tickets.session.refresh(ticket)
         return ticket
+
+    async def change_status(
+        self, actor: Actor, ticket_id: uuid.UUID, target: TicketStatus
+    ) -> Ticket:
+        """The only path that writes `status` (FR-15..17). Staff only; the table decides."""
+        ticket = await self.get(actor, ticket_id)  # invisible -> 404 before any role check
+        ensure_staff(actor)
+        if target is ticket.status:
+            return ticket  # same-status is an accepted no-op
+        if not can_transition(ticket.status, target):
+            raise InvalidStatusTransitionError(
+                details={
+                    "from": ticket.status.value,
+                    "to": target.value,
+                    "allowed": [s.value for s in allowed_next(ticket.status)],
+                }
+            )
+        ticket.status = target
+        await self.tickets.session.flush()
+        await self.tickets.session.refresh(ticket)
+        return ticket
+
+    async def delete(self, actor: Actor, ticket_id: uuid.UUID) -> None:
+        """Hard delete, comments cascade. Admin only; allowed on terminal tickets too."""
+        ticket = await self.get(actor, ticket_id)
+        ensure_admin(actor)
+        await self.tickets.delete(ticket)
 
     @staticmethod
     def _ensure_editable(ticket: Ticket) -> None:
