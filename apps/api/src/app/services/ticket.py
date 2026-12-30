@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +11,7 @@ from app.models.user import Role
 from app.repositories.ticket import TicketRepository
 from app.repositories.user import UserRepository
 from app.schemas.ticket import TicketCreate
+from app.schemas.ticket_query import Page, TicketFilter
 from app.services.permissions import ensure_staff
 
 TICKET_NOT_FOUND = "Ticket not found"
@@ -41,6 +43,14 @@ class TicketService:
         if ticket is None:
             raise NotFoundError(TICKET_NOT_FOUND)
         return ticket
+
+    async def list(
+        self, actor: Actor, ticket_filter: TicketFilter, page: Page
+    ) -> tuple[Sequence[Ticket], int]:
+        """Visibility scope comes from the actor first; filters only narrow within it."""
+        return await self.tickets.list(
+            participant_id=visibility_scope(actor), ticket_filter=ticket_filter, page=page
+        )
 
     async def update(self, actor: Actor, ticket_id: uuid.UUID, changes: dict[str, Any]) -> Ticket:
         ticket = await self.get(actor, ticket_id)

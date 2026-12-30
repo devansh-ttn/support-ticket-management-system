@@ -3,13 +3,14 @@ from typing import Annotated
 
 from litestar import Controller, get, patch, post, put
 from litestar.di import NamedDependency
-from litestar.params import Body, FromPath
+from litestar.params import Body, FromPath, QueryParameter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.routers.responses import error_responses
-from app.schemas.common import Envelope
+from app.schemas.common import Envelope, PagedEnvelope, PageMeta
 from app.schemas.ticket import AssigneeUpdate, TicketCreate, TicketOut, TicketUpdate
+from app.schemas.ticket_query import DEFAULT_PAGE_SIZE, parse_ticket_query
 from app.services.ticket import TicketService
 
 
@@ -30,6 +31,46 @@ class TicketController(Controller):
     ) -> Envelope[TicketOut]:
         ticket = await TicketService(db_session).create(actor, data)
         return Envelope(data=TicketOut.from_ticket(ticket))
+
+    @get(
+        "/",
+        summary="List Tickets (Visibility Scope, Search, Filters, Pagination)",
+        responses=error_responses(401, 422),
+    )
+    async def list_tickets(
+        self,
+        actor: NamedDependency[Actor],
+        db_session: NamedDependency[AsyncSession],
+        page: Annotated[int, QueryParameter(ge=1, description="1-based page number")] = 1,
+        page_size: Annotated[
+            int,
+            QueryParameter(
+                name="pageSize", ge=1, description="Items per page; values above 100 become 100"
+            ),
+        ] = DEFAULT_PAGE_SIZE,
+        search: Annotated[
+            str | None, QueryParameter(description="Case-insensitive match on title or description")
+        ] = None,
+        status: Annotated[
+            list[str] | None, QueryParameter(description="Repeated or comma-separated statuses")
+        ] = None,
+        priority: Annotated[
+            list[str] | None, QueryParameter(description="Repeated or comma-separated priorities")
+        ] = None,
+    ) -> PagedEnvelope[TicketOut]:
+        ticket_filter, page_query = parse_ticket_query(
+            page=page, page_size=page_size, search=search, status=status, priority=priority
+        )
+        tickets, total = await TicketService(db_session).list(actor, ticket_filter, page_query)
+        return PagedEnvelope(
+            data=[TicketOut.from_ticket(t) for t in tickets],
+            meta=PageMeta(
+                page=page_query.number,
+                page_size=page_query.size,
+                total=total,
+                total_pages=page_query.total_pages(total),
+            ),
+        )
 
     @get(
         "/{ticket_id:str}",

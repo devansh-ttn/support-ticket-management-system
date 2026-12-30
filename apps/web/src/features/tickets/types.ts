@@ -1,3 +1,6 @@
+import type { PageMeta } from '@/lib/api'
+
+export const STATUSES = ['open', 'in_progress', 'resolved', 'closed', 'cancelled'] as const
 export const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const
 export type Priority = (typeof PRIORITIES)[number]
 
@@ -13,6 +16,16 @@ export type Ticket = {
   assignedToId: string | null
   createdAt: string
   updatedAt: string
+}
+
+export type TicketList = { items: Ticket[]; meta: PageMeta }
+
+/** List query state. This is exactly what lives in the URL (page 1 and no filters are omitted). */
+export type TicketListParams = {
+  page: number
+  search: string
+  status: TicketStatus[]
+  priority: Priority[]
 }
 
 export type TeamMember = {
