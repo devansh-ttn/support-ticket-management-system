@@ -44,10 +44,10 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Concurrent updates resolve as last write wins (documented, tested not to corrupt data)
 
 ### Listing, Search, Stats, Export (FR-20…23)
-- [ ] `page` and `pageSize` work. The default size is 50 and `pageSize` above 100 is capped at 100
-- [ ] Response meta has page, pageSize, total and totalPages. Empty results return an empty list with correct meta
-- [ ] `search` matches title and description case-insensitively, with `%` and `_` treated literally
-- [ ] `status` and `priority` filters work alone and combined. Filters never escape the visibility scope
+- [x] `page` and `pageSize` work. The default size is 50 and `pageSize` above 100 is capped at 100 _(`apps/api/tests/integration/test_ticket_listing.py::test_pagination_first_last_and_beyond_last`, `::test_page_size_above_100_is_capped_not_rejected`; the default size 50 is asserted in `::test_empty_result_returns_empty_list_and_correct_meta`)_
+- [x] Response meta has page, pageSize, total and totalPages. Empty results return an empty list with correct meta _(`apps/api/tests/integration/test_ticket_listing.py::test_empty_result_returns_empty_list_and_correct_meta`, `::test_pagination_first_last_and_beyond_last`)_
+- [x] `search` matches title and description case-insensitively, with `%` and `_` treated literally _(`apps/api/tests/integration/test_ticket_listing.py::test_search_matches_title_or_description_case_insensitively`, `::test_wildcards_in_search_match_literally`, `::test_lone_wildcard_does_not_match_everything`)_
+- [x] `status` and `priority` filters work alone and combined. Filters never escape the visibility scope _(`apps/api/tests/integration/test_ticket_listing.py::test_multi_value_status_and_priority_filters`, `::test_user_sees_only_created_or_assigned_even_with_filters_and_search`)_
 - [ ] `GET /tickets/stats` returns total plus breakdown by status and priority for the actor's scope
 - [ ] `GET /tickets/export` exports only tickets **created by** the current user, for every role
 - [ ] Export with zero tickets returns a valid CSV with headers only
@@ -64,7 +64,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [x] Login and register pages. Unauthenticated users are redirected to login and returned to the intended page afterwards _(`apps/web/src/features/auth/auth-flow.test.tsx`)_
 - [ ] Dashboard shows the ticket list and a Kanban view. Kanban link and route are hidden from the `user` role
 - [ ] Kanban drag-and-drop (mouse, touch, keyboard) changes status. Rejected moves roll back with an error toast. Users get no drag affordance. Terminal cards don't move
-- [ ] Debounced header search and a filter bar drive the list API (state kept in the URL)
+- [ ] Debounced header search and a filter bar drive the list API (state kept in the URL) _(list, debounce, URL sync, filters and pagination done: `apps/web/src/features/tickets/ticket-list.test.tsx`; ticking waits for manual 360/768/1280px checks)_
 - [ ] Ticket create and detail pages have field-level validation. Assignee picker uses `/users/team` (agent and admin only) _(create and detail pages done: `apps/web/src/features/tickets/tickets.test.tsx`; the assignee picker is not built yet)_
 - [ ] Dark mode toggle persists and causes no flash on reload
 - [ ] Responsive at 360, 768 and 1280px, with a mobile navigation drawer

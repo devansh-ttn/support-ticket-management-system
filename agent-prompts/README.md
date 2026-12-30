@@ -25,3 +25,4 @@ This folder documents **meaningful prompts only**, one file per phase, written w
 | [phase-01-database-migrations.md](phase-01-database-migrations.md) | 1 — Database and migrations |
 | [phase-02-authentication.md](phase-02-authentication.md) | 2 — Authentication |
 | [phase-03-ticket-crud.md](phase-03-ticket-crud.md) | 3 — Tickets, visibility and assignment |
+| [phase-04-listing-search-filters.md](phase-04-listing-search-filters.md) | 4 — Listing, search and filters |

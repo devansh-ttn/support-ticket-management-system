@@ -1,6 +1,13 @@
 import type { TokenResponse } from '@/features/auth/types'
 
-export type ApiSuccess<T> = { success: true; data: T }
+export type PageMeta = {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export type ApiSuccess<T> = { success: true; data: T; meta?: PageMeta }
 
 type ErrorEnvelope = {
   success: false
@@ -38,10 +45,14 @@ export function setSessionLostHandler(handler: (() => void) | null) {
   sessionLostHandler = handler
 }
 
-async function send<T>(
+async function send<T>(path: string, options: RequestOptions): Promise<T> {
+  return (await sendEnvelope<T>(path, options)).data
+}
+
+async function sendEnvelope<T>(
   path: string,
   { method = 'GET', body, headers = {}, authenticated = true }: RequestOptions,
-): Promise<T> {
+): Promise<ApiSuccess<T>> {
   const finalHeaders: Record<string, string> = { ...headers }
   if (body !== undefined) finalHeaders['Content-Type'] = 'application/json'
   if (authenticated && accessToken) finalHeaders.Authorization = `Bearer ${accessToken}`
@@ -67,7 +78,7 @@ async function send<T>(
       error?.details,
     )
   }
-  return (payload as ApiSuccess<T>).data
+  return payload as ApiSuccess<T>
 }
 
 type RequestOptions = {
@@ -101,10 +112,14 @@ export function refreshSession(): Promise<TokenResponse> {
   return refreshInFlight
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Like `apiRequest`, but keeps the envelope so callers can read `meta` (pagination). */
+export async function apiRequestEnvelope<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiSuccess<T>> {
   const authenticated = options.authenticated ?? true
   try {
-    return await send<T>(path, options)
+    return await sendEnvelope<T>(path, options)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401 || !authenticated) throw error
     try {
@@ -114,8 +129,16 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       sessionLostHandler?.()
       throw error
     }
-    return send<T>(path, options)
+    return sendEnvelope<T>(path, options)
   }
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return (await apiRequestEnvelope<T>(path, options)).data
+}
+
+export function apiGetEnvelope<T>(path: string): Promise<ApiSuccess<T>> {
+  return apiRequestEnvelope<T>(path)
 }
 
 export function apiGet<T>(path: string): Promise<T> {
