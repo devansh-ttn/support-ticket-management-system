@@ -9,7 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.actor import Actor
 from app.routers.responses import error_responses
 from app.schemas.common import Envelope, PagedEnvelope, PageMeta
-from app.schemas.ticket import AssigneeUpdate, StatusUpdate, TicketCreate, TicketOut, TicketUpdate
+from app.schemas.ticket import (
+    AssigneeUpdate,
+    StatusUpdate,
+    TicketCreate,
+    TicketOut,
+    TicketStats,
+    TicketUpdate,
+)
 from app.schemas.ticket_query import DEFAULT_PAGE_SIZE, parse_ticket_query
 from app.services.ticket import TicketService
 
@@ -71,6 +78,18 @@ class TicketController(Controller):
                 total_pages=page_query.total_pages(total),
             ),
         )
+
+    @get(
+        "/stats",
+        summary="Ticket Counts by Status and Priority (Visibility Scope)",
+        responses=error_responses(401),
+    )
+    async def stats(
+        self,
+        actor: NamedDependency[Actor],
+        db_session: NamedDependency[AsyncSession],
+    ) -> Envelope[TicketStats]:
+        return Envelope(data=await TicketService(db_session).stats(actor))
 
     @get(
         "/{ticket_id:str}",

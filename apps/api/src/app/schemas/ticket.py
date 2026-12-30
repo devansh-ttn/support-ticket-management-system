@@ -91,3 +91,11 @@ class TicketOut(CamelModel):
             created_at=ticket.created_at,
             updated_at=ticket.updated_at,
         )
+
+
+class TicketStats(CamelModel):
+    """Counts over the caller's visible tickets. Every status and priority key is present."""
+
+    total: int
+    by_status: dict[TicketStatus, int]
+    by_priority: dict[TicketPriority, int]

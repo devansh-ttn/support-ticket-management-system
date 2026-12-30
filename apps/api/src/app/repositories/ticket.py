@@ -2,10 +2,10 @@ import uuid
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, true
 
 from app.models.comment import Comment
-from app.models.ticket import Ticket
+from app.models.ticket import Ticket, TicketPriority, TicketStatus
 from app.repositories.base import BaseRepository
 from app.schemas.ticket_query import Page, TicketFilter
 
@@ -81,6 +81,25 @@ class TicketRepository(BaseRepository[Ticket]):
             select(func.count(Comment.id)).where(Comment.ticket_id == ticket_id)
         )
         return count or 0
+
+    async def count_by_status_and_priority(
+        self, *, participant_id: uuid.UUID | None
+    ) -> tuple[dict[TicketStatus, int], dict[TicketPriority, int]]:
+        """Counts per status and per priority within the scope: one GROUP BY query each."""
+        visible = (
+            (Ticket.creator_id == participant_id) | (Ticket.assignee_id == participant_id)
+            if participant_id is not None
+            else true()
+        )
+        status_rows = await self.session.execute(
+            select(Ticket.status, func.count()).where(visible).group_by(Ticket.status)
+        )
+        priority_rows = await self.session.execute(
+            select(Ticket.priority, func.count()).where(visible).group_by(Ticket.priority)
+        )
+        by_status = {row[0]: row[1] for row in status_rows}
+        by_priority = {row[0]: row[1] for row in priority_rows}
+        return by_status, by_priority
 
     @staticmethod
     def _scoped_and_filtered(

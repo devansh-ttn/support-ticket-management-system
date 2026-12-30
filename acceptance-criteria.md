@@ -48,11 +48,11 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [x] Response meta has page, pageSize, total and totalPages. Empty results return an empty list with correct meta _(`apps/api/tests/integration/test_ticket_listing.py::test_empty_result_returns_empty_list_and_correct_meta`, `::test_pagination_first_last_and_beyond_last`)_
 - [x] `search` matches title and description case-insensitively, with `%` and `_` treated literally _(`apps/api/tests/integration/test_ticket_listing.py::test_search_matches_title_or_description_case_insensitively`, `::test_wildcards_in_search_match_literally`, `::test_lone_wildcard_does_not_match_everything`)_
 - [x] `status` and `priority` filters work alone and combined. Filters never escape the visibility scope _(`apps/api/tests/integration/test_ticket_listing.py::test_multi_value_status_and_priority_filters`, `::test_user_sees_only_created_or_assigned_even_with_filters_and_search`)_
-- [ ] `GET /tickets/stats` returns total plus breakdown by status and priority for the actor's scope
+- [x] `GET /tickets/stats` returns total plus breakdown by status and priority for the actor's scope _(`apps/api/tests/integration/test_ticket_stats.py::test_staff_see_counts_over_all_tickets`, `::test_user_sees_only_created_or_assigned`, `::test_empty_scope_returns_zero_filled_breakdowns`)_
 - [ ] `GET /tickets/export` exports only tickets **created by** the current user, for every role
 - [ ] Export with zero tickets returns a valid CSV with headers only
 - [ ] Export has correct headers, UTF-8 BOM, RFC 4180 quoting, neutralised `= + - @` cells, and streams without loading all rows
-- [ ] `/tickets/stats` and `/tickets/export` are not shadowed by `/tickets/{id}`
+- [ ] `/tickets/stats` and `/tickets/export` are not shadowed by `/tickets/{id}` _(stats done: `apps/api/tests/integration/test_ticket_stats.py::test_stats_is_not_shadowed_by_ticket_id_route`; export is a later phase)_
 
 ### Comments (FR-24, 25)
 - [x] Users who can see a ticket can list its comments (oldest first, paginated) and add comments _(`apps/api/tests/integration/test_comments_api.py::test_oldest_first_with_author_names_and_only_this_ticket`, `::test_pagination_and_cap`, `::test_staff_can_read_and_write_on_any_ticket`, `::test_assigned_user_can_comment`, `apps/web/src/features/tickets/comments.test.tsx`)_
@@ -62,12 +62,12 @@ Tick a box only when it is verified by an automated test or a documented manual 
 
 ### Frontend (FR-26…32, NFR-11)
 - [x] Login and register pages. Unauthenticated users are redirected to login and returned to the intended page afterwards _(`apps/web/src/features/auth/auth-flow.test.tsx`)_
-- [ ] Dashboard shows the ticket list and a Kanban view. Kanban link and route are hidden from the `user` role
-- [ ] Kanban drag-and-drop (mouse, touch, keyboard) changes status. Rejected moves roll back with an error toast. Users get no drag affordance. Terminal cards don't move
+- [ ] Dashboard shows the ticket list and a Kanban view. Kanban link and route are hidden from the `user` role _(done and tested: `apps/web/src/features/kanban/kanban.test.tsx::users cannot reach the board and get no Board link`, `::agents see the Board link`, `apps/web/src/features/dashboard/dashboard.test.tsx`; left open until manual 360/768/1280px checks)_
+- [ ] Kanban drag-and-drop (mouse, touch, keyboard) changes status. Rejected moves roll back with an error toast. Users get no drag affordance. Terminal cards don't move _(move, rollback on 400/403, no affordance for terminal cards: `kanban.test.tsx`; real mouse, touch and keyboard drags not exercised in a browser, so left open)_
 - [ ] Debounced header search and a filter bar drive the list API (state kept in the URL) _(list, debounce, URL sync, filters and pagination done: `apps/web/src/features/tickets/ticket-list.test.tsx`; ticking waits for manual 360/768/1280px checks)_
 - [ ] Ticket create and detail pages have field-level validation. Assignee picker uses `/users/team` (agent and admin only) _(create and detail pages done: `apps/web/src/features/tickets/tickets.test.tsx`; the assignee picker is built in Phase 6: `apps/web/src/features/tickets/ticket-controls.test.tsx`; the line stays open until manual 360/768/1280px checks)_
-- [ ] Dark mode toggle persists and causes no flash on reload
-- [ ] Responsive at 360, 768 and 1280px, with a mobile navigation drawer
+- [ ] Dark mode toggle persists and causes no flash on reload _(persistence and system preference: `apps/web/src/features/theme/theme.test.tsx`; no-flash on a real reload not checked in a browser, so left open)_
+- [ ] Responsive at 360, 768 and 1280px, with a mobile navigation drawer _(drawer toggle tested in `dashboard.test.tsx`; manual 360/768/1280px checks not run, so left open)_
 - [ ] Status labels show "Pending" (resolved) and "Completed" (closed) while the API values stay unchanged
 - [ ] Export button downloads the CSV
 

@@ -5,6 +5,7 @@ import type {
   Ticket,
   TicketList,
   TicketListParams,
+  TicketStats,
   TicketStatus,
 } from '@/features/tickets/types'
 import type { TicketCreateValues } from '@/features/tickets/schemas'
@@ -18,16 +19,27 @@ export function fetchTicket(id: string): Promise<Ticket> {
   return apiGet<Ticket>(`/tickets/${encodeURIComponent(id)}`)
 }
 
+export function fetchStats(): Promise<TicketStats> {
+  return apiGet<TicketStats>('/tickets/stats')
+}
+
 export function fetchTeam(): Promise<TeamMember[]> {
   return apiGet<TeamMember[]>('/users/team')
 }
 
-export function listQueryString({ page, search, status, priority }: TicketListParams): string {
+export function listQueryString({
+  page,
+  search,
+  status,
+  priority,
+  pageSize,
+}: TicketListParams): string {
   const query = new URLSearchParams()
   if (page > 1) query.set('page', String(page))
   if (search) query.set('search', search)
   if (status.length) query.set('status', status.join(','))
   if (priority.length) query.set('priority', priority.join(','))
+  if (pageSize) query.set('pageSize', String(pageSize))
   return query.toString()
 }
 

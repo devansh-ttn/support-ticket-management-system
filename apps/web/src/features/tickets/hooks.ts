@@ -14,6 +14,7 @@ import {
   createTicket,
   deleteTicket,
   fetchComments,
+  fetchStats,
   fetchTeam,
   fetchTicket,
   fetchTickets,
@@ -23,6 +24,7 @@ import type { Comment, CommentPage, TicketListParams, TicketStatus } from '@/fea
 export const ticketKeys = {
   all: ['tickets'] as const,
   list: (params: TicketListParams) => ['tickets', 'list', params] as const,
+  stats: ['tickets', 'stats'] as const,
   detail: (id: string) => ['tickets', 'detail', id] as const,
   team: ['users', 'team'] as const,
   comments: (id: string) => ['tickets', 'comments', id] as const,
@@ -42,6 +44,10 @@ export function useTickets(params: TicketListParams) {
     queryFn: () => fetchTickets(params),
     placeholderData: keepPreviousData,
   })
+}
+
+export function useTicketStats() {
+  return useQuery({ queryKey: ticketKeys.stats, queryFn: fetchStats })
 }
 
 export function useTeam() {
@@ -73,6 +79,7 @@ function useTicketMutation<V>(id: string, mutationFn: (variables: V) => Promise<
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ticketKeys.detail(id) })
       void queryClient.invalidateQueries({ queryKey: ['tickets', 'list'] })
+      void queryClient.invalidateQueries({ queryKey: ticketKeys.stats })
     },
   })
 }
@@ -93,6 +100,7 @@ export function useDeleteTicket(id: string) {
       queryClient.removeQueries({ queryKey: ticketKeys.detail(id) })
       queryClient.removeQueries({ queryKey: ticketKeys.comments(id) })
       void queryClient.invalidateQueries({ queryKey: ['tickets', 'list'] })
+      void queryClient.invalidateQueries({ queryKey: ticketKeys.stats })
     },
   })
 }

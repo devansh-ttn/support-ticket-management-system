@@ -12,11 +12,11 @@ from app.core.errors import (
     TicketNotEditableError,
 )
 from app.domain.ticket_state import allowed_next, can_transition
-from app.models.ticket import TERMINAL_STATUSES, Ticket, TicketStatus
+from app.models.ticket import TERMINAL_STATUSES, Ticket, TicketPriority, TicketStatus
 from app.models.user import Role
 from app.repositories.ticket import TicketRepository, TicketRow
 from app.repositories.user import UserRepository
-from app.schemas.ticket import TicketCreate
+from app.schemas.ticket import TicketCreate, TicketStats
 from app.schemas.ticket_query import Page, TicketFilter
 from app.services.permissions import ensure_admin, ensure_staff
 
@@ -60,6 +60,17 @@ class TicketService:
         """Visibility scope comes from the actor first; filters only narrow within it."""
         return await self.tickets.list(
             participant_id=visibility_scope(actor), ticket_filter=ticket_filter, page=page
+        )
+
+    async def stats(self, actor: Actor) -> TicketStats:
+        """Totals and breakdowns over the actor's visibility scope (FR-22)."""
+        by_status, by_priority = await self.tickets.count_by_status_and_priority(
+            participant_id=visibility_scope(actor)
+        )
+        return TicketStats(
+            total=sum(by_status.values()),
+            by_status={status: by_status.get(status, 0) for status in TicketStatus},
+            by_priority={priority: by_priority.get(priority, 0) for priority in TicketPriority},
         )
 
     async def update(self, actor: Actor, ticket_id: uuid.UUID, changes: dict[str, Any]) -> Ticket:
