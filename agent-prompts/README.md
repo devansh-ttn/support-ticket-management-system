@@ -31,3 +31,4 @@ This folder documents **meaningful prompts only**, one file per phase, written w
 | [phase-07-dashboard-darkmode-responsive.md](phase-07-dashboard-darkmode-responsive.md) | 7 — Dashboard, Kanban, dark mode, responsive |
 | [phase-08-csv-export.md](phase-08-csv-export.md) | 8 — CSV export |
 | [phase-09-error-handling-polish.md](phase-09-error-handling-polish.md) | 9 — Error handling and polish |
+| [phase-10-production-readiness.md](phase-10-production-readiness.md) | 10 — Production readiness |

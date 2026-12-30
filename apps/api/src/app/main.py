@@ -1,4 +1,8 @@
+from typing import Any
+
 from litestar import Litestar, Router
+from litestar.app import DEFAULT_OPENAPI_CONFIG
+from litestar.config.cors import CORSConfig
 from litestar.datastructures import State
 from litestar.di import Provide
 from litestar.plugins.pydantic import PydanticPlugin
@@ -11,6 +15,7 @@ from app.core.errors import EXCEPTION_HANDLERS
 from app.core.logging import configure_logging
 from app.core.rate_limit import build_rate_limit_middleware
 from app.core.request_context import run_with_request_context
+from app.core.security_headers import run_with_security_headers
 from app.db.session import build_engine, build_session_factory, provide_session
 from app.routers.auth import AuthController
 from app.routers.comments import CommentController
@@ -20,7 +25,8 @@ from app.routers.users import UserController
 
 
 class TicketApp(Litestar):
-    """Litestar app that gives every HTTP request an id, a log context and an access-log line."""
+    """Litestar app that gives every HTTP request an id, a log context, an access-log line and
+    security headers, including for unmatched routes and error responses."""
 
     async def __call__(
         self,
@@ -28,7 +34,12 @@ class TicketApp(Litestar):
         receive: Receive | LifeSpanReceive,
         send: Send | LifeSpanSend,
     ) -> None:
-        await run_with_request_context(super().__call__, scope, receive, send)
+        inner = super().__call__
+
+        async def with_context(s: Any, r: Any, snd: Any) -> None:
+            await run_with_request_context(inner, s, r, snd)
+
+        await run_with_security_headers(with_context, scope, receive, send)
 
 
 def create_app(
@@ -43,7 +54,11 @@ def create_app(
 
     async def on_startup(app: Litestar) -> None:
         nonlocal engine
-        engine = build_engine(settings.database_url)
+        engine = build_engine(
+            settings.database_url,
+            pool_size=settings.db_pool_size,
+            max_overflow=settings.db_max_overflow,
+        )
         app.state.session_factory = build_session_factory(engine)
 
     async def on_shutdown(_: Litestar) -> None:
@@ -67,7 +82,17 @@ def create_app(
             "settings": Provide(lambda: settings, sync_to_thread=False),
             "actor": Provide(provide_actor, sync_to_thread=False),
         },
-        middleware=[build_rate_limit_middleware(settings), build_auth_middleware(settings)],
+        middleware=[
+            build_rate_limit_middleware(settings),
+            build_auth_middleware(settings),
+        ],
+        cors_config=(
+            CORSConfig(allow_origins=settings.cors_origins, allow_credentials=True)
+            if settings.cors_origins
+            else None
+        ),
+        # No API docs in production.
+        openapi_config=DEFAULT_OPENAPI_CONFIG if settings.environment != "production" else None,
         exception_handlers=EXCEPTION_HANDLERS,
         # Ticket schemas use camelCase aliases; serialise by alias.
         plugins=[PydanticPlugin(prefer_alias=True)],

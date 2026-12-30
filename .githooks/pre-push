@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
-exec "$ROOT/scripts/lint.sh"
+"$ROOT/scripts/lint.sh"
+(cd "$ROOT/apps/api" && uv run mypy)
+(cd "$ROOT/apps/web" && pnpm typecheck)

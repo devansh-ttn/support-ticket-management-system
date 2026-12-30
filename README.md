@@ -73,11 +73,34 @@ make fmt                       # Ruff autofix + format
 ./scripts/setup-githooks.sh    # one-time: install pre-commit / pre-push hooks
 ```
 
+## Configuration
+
+Every variable is documented in [.env.example](.env.example). Key ones: `SECRET_KEY` (>= 32 chars, required), `POSTGRES_*`,
+`ENVIRONMENT` (`production` enables startup safety checks and hides `/schema`), `COOKIE_SECURE`, `CORS_ALLOWED_ORIGINS`
+(empty = same-origin only), `AUTH_RATE_LIMIT_PER_MINUTE`, `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `SEED_USERS`, `SEED_USER_PASSWORD`,
+`SEED_ON_START`, `EXPORT_*`, `WEB_PORT`. OpenAPI docs: <http://localhost:8000/schema> in development only.
+
+## Production-like run
+
+```bash
+cp .env.example .env    # set POSTGRES_PASSWORD and SECRET_KEY
+make prod-up            # docker-compose.prod.yml: nginx web on :8080, non-root API, migrations on start
+```
+
+Details (deploy, rollback, backup, secret rotation): [docs/runbook.md](docs/runbook.md). Design: [docs/architecture.md](docs/architecture.md), API conventions: [docs/api.md](docs/api.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Troubleshooting
+
+- `password authentication failed` after changing `POSTGRES_PASSWORD`: the old volume keeps the old password (`docker compose down -v` deletes local data).
+- API exits with `unsafe production configuration`: fix the named variable (never use the `.env.example` placeholders in production).
+- `429` on login: `AUTH_RATE_LIMIT_PER_MINUTE` per client IP.
+- Security checks: `make audit`.
+
 ## Layout
 
 ```
 apps/api   Litestar: src/app/{routers,services,repositories,models,schemas,core,db}, migrations/, tests/
 apps/web   React: src/{app,features,components/ui,lib}
 docker/    Dockerfiles (multi-stage)
-docs/      Phase plans
+docs/      Phase plans, architecture, API conventions, runbook
 ```

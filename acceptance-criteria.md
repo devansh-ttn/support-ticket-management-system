@@ -97,7 +97,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [x] A React error boundary prevents a blank screen _(`apps/web/src/app/error-handling.test.tsx::the error boundary shows a recovery action instead of a blank screen`)_
 
 ## Testing (NFR-7, NFR-8)
-- [ ] Backend coverage ≥ 70%, enforced with `--cov-fail-under=70` in CI
+- [x] Backend coverage ≥ 70%, enforced with `--cov-fail-under=70` in CI _(`.github/workflows/ci.yml` backend job; 99.5% locally; the workflow has not run on GitHub yet)_
 - [ ] Parametrised state-machine tests cover the full from×to matrix, including same-status no-op and terminal states
 - [ ] RBAC matrix tests (role × ownership × action) at service level and over HTTP
 - [ ] Integration tests use real HTTP and a real Postgres for auth, users, tickets, listing, stats, comments, CSV and the error envelope
@@ -107,12 +107,12 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] pre-commit (lint) and pre-push (lint and tests) hooks install with one command and are verified to block bad changes
 
 ## Documentation
-- [ ] Root `README.md`: overview, quickstart, env vars, seeded dev credentials, common commands
-- [ ] `.env.example` documents every variable (including `SECRET_KEY`, `SEED_USERS`, `SEED_USER_PASSWORD`)
-- [ ] OpenAPI available in dev
-- [ ] `docs/architecture.md`: layers, folder layout, auth and session flow, state diagram
+- [x] Root `README.md`: overview, quickstart, env vars, seeded dev credentials, common commands _(`README.md` (Configuration, Production-like run, Troubleshooting))_
+- [x] `.env.example` documents every variable (including `SECRET_KEY`, `SEED_USERS`, `SEED_USER_PASSWORD`) _(`.env.example`; `apps/api/tests/unit/test_settings_safety.py` covers the validated ones)_
+- [x] OpenAPI available in dev _(`apps/api/tests/integration/test_security_hardening.py::test_openapi_docs_are_available_in_development`)_
+- [x] `docs/architecture.md`: layers, folder layout, auth and session flow, state diagram _(`docs/architecture.md`)_
 - [ ] `docs/api.md`: envelope, error code catalogue, pagination and filter conventions
-- [ ] `CONTRIBUTING.md`: setup, hooks, conventional commits, phase branches, migrations
+- [x] `CONTRIBUTING.md`: setup, hooks, conventional commits, phase branches, migrations _(`CONTRIBUTING.md`)_
 - [ ] PR template with an acceptance-criteria checklist. Cursor rules or skills committed
 - [ ] One `docs/phases/phase-NN-*.md` per phase with Definition of Done ticked
-- [ ] Deployment and runbook notes (env, migrations, rollback, health checks)
+- [x] Deployment and runbook notes (env, migrations, rollback, health checks) _(`docs/runbook.md`)_
