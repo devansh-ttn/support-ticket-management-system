@@ -24,3 +24,4 @@ This folder documents **meaningful prompts only**, one file per phase, written w
 | [phase-00-scaffold-health.md](phase-00-scaffold-health.md) | 0 — Scaffold and health |
 | [phase-01-database-migrations.md](phase-01-database-migrations.md) | 1 — Database and migrations |
 | [phase-02-authentication.md](phase-02-authentication.md) | 2 — Authentication |
+| [phase-03-ticket-crud.md](phase-03-ticket-crud.md) | 3 — Tickets, visibility and assignment |
