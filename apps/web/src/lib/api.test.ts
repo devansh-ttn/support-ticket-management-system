@@ -139,3 +139,17 @@ test('a 204 response resolves without an envelope', async () => {
   server.use(http.delete('*/api/v1/things/1', () => new HttpResponse(null, { status: 204 })))
   await expect(apiDelete('/things/1')).resolves.toBeUndefined()
 })
+
+test('ApiError carries the request id from the envelope or the response header', async () => {
+  server.use(
+    http.get('*/api/v1/in-body', () =>
+      fail(500, 'INTERNAL_ERROR', 'Unexpected error', null, 'rid-1'),
+    ),
+    http.get(
+      '*/api/v1/in-header',
+      () => new HttpResponse('<html>', { status: 502, headers: { 'X-Request-ID': 'rid-2' } }),
+    ),
+  )
+  await expect(apiGet('/in-body')).rejects.toMatchObject({ status: 500, requestId: 'rid-1' })
+  await expect(apiGet('/in-header')).rejects.toMatchObject({ status: 502, requestId: 'rid-2' })
+})

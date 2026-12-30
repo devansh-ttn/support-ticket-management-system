@@ -61,5 +61,5 @@ test.each([
 ] as const)('RoleRoute for %s allowed=%s', (role, allowed) => {
   renderAt('/staff', signedIn(role))
   if (allowed) expect(screen.getByText('staff area')).toBeInTheDocument()
-  else expect(screen.getByText('home')).toBeInTheDocument()
+  else expect(screen.getByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
 })

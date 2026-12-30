@@ -19,8 +19,17 @@ export function ok<T>(data: T, status = 200) {
   return HttpResponse.json({ success: true, data }, { status })
 }
 
-export function fail(status: number, code: string, message: string, details?: unknown) {
-  return HttpResponse.json({ success: false, error: { code, message, details } }, { status })
+export function fail(
+  status: number,
+  code: string,
+  message: string,
+  details?: unknown,
+  requestId?: string,
+) {
+  return HttpResponse.json(
+    { success: false, error: { code, message, details, requestId } },
+    { status },
+  )
 }
 
 /** The refresh cookie is valid: reloading the SPA restores this user. */

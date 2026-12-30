@@ -115,7 +115,9 @@ test('a failed submit rolls the comment back and restores the text', async () =>
 
   expect(await screen.findByRole('alert')).toHaveTextContent(/could not post your comment/i)
   expect(screen.getByLabelText('Add a comment')).toHaveValue('Will fail')
-  expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+  // The thread, not the global error toast (also a list item), must hold no comment.
+  const thread = screen.getByRole('region', { name: /comments/i })
+  expect(within(thread).queryByRole('listitem')).not.toBeInTheDocument()
   expect(screen.getByText(/no comments yet/i)).toBeInTheDocument()
 })
 

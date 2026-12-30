@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
+import { ForbiddenPage } from '@/app/StatusPages'
 import { useAuth } from '@/features/auth/auth-context'
 import type { Role } from '@/features/auth/types'
 
@@ -25,6 +26,6 @@ export function ProtectedRoute() {
 /** Nest inside `ProtectedRoute`. UI convenience only: the API enforces roles itself. */
 export function RoleRoute({ roles }: { roles: readonly Role[] }) {
   const { user } = useAuth()
-  if (!user || !roles.includes(user.role)) return <Navigate to="/" replace />
+  if (!user || !roles.includes(user.role)) return <ForbiddenPage />
   return <Outlet />
 }

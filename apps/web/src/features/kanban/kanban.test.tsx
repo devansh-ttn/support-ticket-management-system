@@ -101,8 +101,7 @@ test('users cannot reach the board and get no Board link', async () => {
   mockExistingSession(testUser)
   window.history.pushState({}, '', '/kanban')
   render(<App />)
-  expect(await screen.findByRole('heading', { name: /support ticket/i })).toBeInTheDocument()
-  expect(window.location.pathname).toBe('/')
+  expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Board' })).not.toBeInTheDocument()
 })
 

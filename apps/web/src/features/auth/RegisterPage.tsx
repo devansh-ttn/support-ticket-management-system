@@ -11,6 +11,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import { safeRedirectPath } from '@/features/auth/safe-redirect'
 import { registerSchema, type RegisterValues } from '@/features/auth/schemas'
 import { ApiError } from '@/lib/api'
+import { applyFieldErrors } from '@/lib/errors'
 
 const FIELDS: readonly (keyof RegisterValues)[] = ['name', 'email', 'password']
 
@@ -38,15 +39,9 @@ export function RegisterPage() {
       if (error instanceof ApiError && error.status === 409) {
         setError('email', { message: 'An account with this email already exists' })
       } else if (error instanceof ApiError && error.status === 422) {
-        const details = Array.isArray(error.details) ? error.details : []
-        let mapped = false
-        for (const item of details as { field?: string; message?: string }[]) {
-          const field = FIELDS.find((name) => name === item.field)
-          if (field) {
-            setError(field, { message: item.message ?? 'Invalid value' })
-            mapped = true
-          }
-        }
+        const mapped = applyFieldErrors(error, FIELDS, (field, message) =>
+          setError(field, { message }),
+        )
         if (!mapped) setServerError('Please check the form and try again.')
       } else if (error instanceof ApiError && error.status === 429) {
         setServerError('Too many attempts. Please wait a minute and try again.')

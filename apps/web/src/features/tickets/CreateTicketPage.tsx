@@ -12,6 +12,7 @@ import { useCreateTicket } from '@/features/tickets/hooks'
 import { ticketCreateSchema, type TicketCreateValues } from '@/features/tickets/schemas'
 import { PRIORITIES, PRIORITY_LABELS } from '@/features/tickets/types'
 import { ApiError } from '@/lib/api'
+import { applyFieldErrors } from '@/lib/errors'
 
 const FIELDS: readonly (keyof TicketCreateValues)[] = ['title', 'description', 'priority']
 
@@ -36,15 +37,9 @@ export function CreateTicketPage() {
       void navigate(`/tickets/${ticket.id}`)
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
-        const details = Array.isArray(error.details) ? error.details : []
-        let mapped = false
-        for (const item of details as { field?: string; message?: string }[]) {
-          const field = FIELDS.find((name) => name === item.field)
-          if (field) {
-            setError(field, { message: item.message ?? 'Invalid value' })
-            mapped = true
-          }
-        }
+        const mapped = applyFieldErrors(error, FIELDS, (field, message) =>
+          setError(field, { message }),
+        )
         if (!mapped) setServerError('Please check the form and try again.')
       } else {
         setServerError('Could not create the ticket. Please try again.')
