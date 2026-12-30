@@ -8,7 +8,7 @@ from app.core.actor import Actor
 from app.core.errors import ForbiddenError, NotFoundError, TicketNotEditableError
 from app.models.ticket import TERMINAL_STATUSES, Ticket
 from app.models.user import Role
-from app.repositories.ticket import TicketRepository
+from app.repositories.ticket import TicketRepository, TicketRow
 from app.repositories.user import UserRepository
 from app.schemas.ticket import TicketCreate
 from app.schemas.ticket_query import Page, TicketFilter
@@ -44,9 +44,13 @@ class TicketService:
             raise NotFoundError(TICKET_NOT_FOUND)
         return ticket
 
+    async def comment_count(self, ticket_id: uuid.UUID) -> int:
+        """Call only for a ticket the actor can already see (it came from `get`)."""
+        return await self.tickets.comment_count(ticket_id)
+
     async def list(
         self, actor: Actor, ticket_filter: TicketFilter, page: Page
-    ) -> tuple[Sequence[Ticket], int]:
+    ) -> tuple[Sequence[TicketRow], int]:
         """Visibility scope comes from the actor first; filters only narrow within it."""
         return await self.tickets.list(
             participant_id=visibility_scope(actor), ticket_filter=ticket_filter, page=page

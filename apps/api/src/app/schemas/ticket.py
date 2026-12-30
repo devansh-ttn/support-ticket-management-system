@@ -61,11 +61,12 @@ class TicketOut(CamelModel):
     status: TicketStatus
     creator_id: uuid.UUID
     assigned_to_id: uuid.UUID | None
+    comment_count: int
     created_at: datetime
     updated_at: datetime
 
     @classmethod
-    def from_ticket(cls, ticket: Ticket) -> "TicketOut":
+    def from_ticket(cls, ticket: Ticket, comment_count: int = 0) -> "TicketOut":
         return cls(
             id=ticket.id,
             title=ticket.title,
@@ -74,6 +75,7 @@ class TicketOut(CamelModel):
             status=ticket.status,
             creator_id=ticket.creator_id,
             assigned_to_id=ticket.assignee_id,
+            comment_count=comment_count,
             created_at=ticket.created_at,
             updated_at=ticket.updated_at,
         )

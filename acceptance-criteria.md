@@ -26,10 +26,10 @@ Tick a box only when it is verified by an automated test or a documented manual 
 
 ### Tickets – CRUD & Visibility (FR-9…14)
 - [x] Any authenticated user can create a ticket (starts `open`, unassigned). Creator comes from the token _(`apps/api/tests/integration/test_tickets_api.py::test_any_role_can_create_a_ticket`, `::test_create_ignores_nothing_and_rejects_creator_spoofing`)_
-- [ ] Detail returns metadata and comment count _(metadata done; comment count waits for the comments table in Phase 5)_
+- [x] Detail returns metadata and comment count _(`apps/api/tests/integration/test_comments_api.py::test_comment_count_on_detail_list_and_after_comment`, `apps/api/tests/integration/test_tickets_api.py::test_get_visibility`)_
 - [x] Users can update title, description and priority only on tickets they may edit (created by them) _(`apps/api/tests/integration/test_tickets_api.py::test_patch_matrix`, `::test_patch_by_assigned_user_is_403`, `apps/api/tests/integration/test_ticket_service.py::test_view_and_edit_matrix`)_
 - [x] Users see only tickets they created or are assigned to. Agents and admins see all _(`apps/api/tests/integration/test_tickets_api.py::test_get_visibility`, `apps/api/tests/integration/test_ticket_service.py::test_view_and_edit_matrix`)_
-- [ ] An invisible ticket returns `404 Ticket not found` on read, update, comment and status/assign attempts _(verified for read, update and assign: `test_tickets_api.py::test_get_visibility`, `::test_patch_matrix`, `::test_assign_missing_ticket_is_404_and_terminal_is_409`; comment and status attempts land in Phases 5 and 6)_
+- [ ] An invisible ticket returns `404 Ticket not found` on read, update, comment and status/assign attempts _(verified for read, update and assign: `test_tickets_api.py::test_get_visibility`, `::test_patch_matrix`, `::test_assign_missing_ticket_is_404_and_terminal_is_409`; comment: `test_comments_api.py::test_stranger_gets_404_on_read_and_write_and_nothing_is_stored`; status attempts land in Phase 6)_
 - [x] Closed and cancelled tickets reject edits of title, description, priority and assignee (`TicketNotEditableError` → 409 `TICKET_NOT_EDITABLE`) _(`apps/api/tests/integration/test_tickets_api.py::test_patch_terminal_ticket_is_409`, `apps/api/tests/integration/test_ticket_service.py::test_terminal_tickets_reject_edits`, `apps/api/tests/integration/test_ticket_service.py::test_assign_on_terminal_ticket_is_rejected`)_
 - [ ] Admin can delete a ticket (comments cascade). Agent and user get 403
 
@@ -55,10 +55,10 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] `/tickets/stats` and `/tickets/export` are not shadowed by `/tickets/{id}`
 
 ### Comments (FR-24, 25)
-- [ ] Users who can see a ticket can list its comments (oldest first, paginated) and add comments
-- [ ] Comments on an invisible ticket return `404 Ticket not found`
-- [ ] Comments are append-only (no edit or delete endpoints)
-- [ ] Commenting on closed or cancelled tickets is allowed (see open question 5)
+- [x] Users who can see a ticket can list its comments (oldest first, paginated) and add comments _(`apps/api/tests/integration/test_comments_api.py::test_oldest_first_with_author_names_and_only_this_ticket`, `::test_pagination_and_cap`, `::test_staff_can_read_and_write_on_any_ticket`, `::test_assigned_user_can_comment`, `apps/web/src/features/tickets/comments.test.tsx`)_
+- [x] Comments on an invisible ticket return `404 Ticket not found` _(`apps/api/tests/integration/test_comments_api.py::test_stranger_gets_404_on_read_and_write_and_nothing_is_stored`, `::test_missing_ticket_looks_like_invisible_ticket`)_
+- [x] Comments are append-only (no edit or delete endpoints) _(`apps/api/tests/integration/test_comments_api.py::test_comments_are_append_only`)_
+- [x] Commenting on closed or cancelled tickets is allowed (see open question 5) _(`apps/api/tests/integration/test_comments_api.py::test_commenting_on_terminal_tickets_succeeds`)_
 
 ### Frontend (FR-26…32, NFR-11)
 - [x] Login and register pages. Unauthenticated users are redirected to login and returned to the intended page afterwards _(`apps/web/src/features/auth/auth-flow.test.tsx`)_

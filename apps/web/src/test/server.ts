@@ -9,5 +9,12 @@ export const server = setupServer(
       meta: { page: 1, pageSize: 50, total: 0, totalPages: 0 },
     }),
   ),
+  http.get('*/api/v1/tickets/:id/comments', () =>
+    HttpResponse.json({
+      success: true,
+      data: [],
+      meta: { page: 1, pageSize: 50, total: 0, totalPages: 0 },
+    }),
+  ),
   http.get('*/api/v1/health', () => HttpResponse.json({ success: true, data: { status: 'ok' } })),
 )

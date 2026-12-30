@@ -1,9 +1,10 @@
 import uuid
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import Select, func, select
 
+from app.models.comment import Comment
 from app.models.ticket import Ticket
 from app.repositories.base import BaseRepository
 from app.schemas.ticket_query import Page, TicketFilter
@@ -18,6 +19,13 @@ def escape_like(term: str) -> str:
         .replace("%", f"{_LIKE_ESCAPE}%")
         .replace("_", f"{_LIKE_ESCAPE}_")
     )
+
+
+class TicketRow(NamedTuple):
+    """A ticket with its comment count, loaded in the same query as the list (no N+1)."""
+
+    ticket: Ticket
+    comment_count: int
 
 
 class TicketRepository(BaseRepository[Ticket]):
@@ -44,20 +52,35 @@ class TicketRepository(BaseRepository[Ticket]):
         participant_id: uuid.UUID | None,
         ticket_filter: TicketFilter,
         page: Page,
-    ) -> tuple[Sequence[Ticket], int]:
+    ) -> tuple[Sequence[TicketRow], int]:
         """One page of tickets, newest first, plus the total matching the scope and filter.
 
         The scope (`participant_id`) is applied first, then the filters narrow within it.
         """
         base = self._scoped_and_filtered(select(Ticket), participant_id, ticket_filter)
         total = await self.session.scalar(select(func.count()).select_from(base.subquery()))
+        # Correlated scalar subquery: one statement regardless of page size.
+        comment_count = (
+            select(func.count(Comment.id))
+            .where(Comment.ticket_id == Ticket.id)
+            .correlate(Ticket)
+            .scalar_subquery()
+        )
         stmt = (
-            base.order_by(Ticket.created_at.desc(), Ticket.id.desc())
+            base.add_columns(comment_count)
+            .order_by(Ticket.created_at.desc(), Ticket.id.desc())
             .limit(page.size)
             .offset(page.offset)
         )
         result = await self.session.execute(stmt)
-        return result.scalars().all(), total or 0
+        items = [TicketRow(row[0], row[1]) for row in result.all()]
+        return items, total or 0
+
+    async def comment_count(self, ticket_id: uuid.UUID) -> int:
+        count = await self.session.scalar(
+            select(func.count(Comment.id)).where(Comment.ticket_id == ticket_id)
+        )
+        return count or 0
 
     @staticmethod
     def _scoped_and_filtered(

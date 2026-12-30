@@ -17,6 +17,7 @@ const ticket: Ticket = {
   status: 'resolved',
   creatorId: testUser.id,
   assignedToId: '33333333-3333-3333-3333-333333333333',
+  commentCount: 2,
   createdAt: '2026-12-29T10:00:00Z',
   updatedAt: '2026-12-29T11:00:00Z',
 }

@@ -21,6 +21,7 @@ function makeTicket(n: number, overrides: Partial<Ticket> = {}): Ticket {
     status: 'open',
     creatorId: testUser.id,
     assignedToId: null,
+    commentCount: 0,
     createdAt: '2026-12-29T10:00:00Z',
     updatedAt: '2026-12-29T10:00:00Z',
     ...overrides,

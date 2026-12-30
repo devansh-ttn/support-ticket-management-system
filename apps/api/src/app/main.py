@@ -11,6 +11,7 @@ from app.core.logging import configure_logging
 from app.core.rate_limit import build_rate_limit_middleware
 from app.db.session import build_engine, build_session_factory, provide_session
 from app.routers.auth import AuthController
+from app.routers.comments import CommentController
 from app.routers.health import HealthController
 from app.routers.tickets import TicketController
 from app.routers.users import UserController
@@ -37,7 +38,13 @@ def create_app(
 
     api_v1 = Router(
         path="/api/v1",
-        route_handlers=[HealthController, AuthController, TicketController, UserController],
+        route_handlers=[
+            HealthController,
+            AuthController,
+            TicketController,
+            CommentController,
+            UserController,
+        ],
     )
     return Litestar(
         route_handlers=[api_v1],

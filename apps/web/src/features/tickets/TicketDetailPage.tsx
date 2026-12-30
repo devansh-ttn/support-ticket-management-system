@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 
+import { CommentThread } from '@/features/tickets/CommentThread'
 import { useTeam, useTicket } from '@/features/tickets/hooks'
 import { PRIORITY_LABELS, STATUS_LABELS } from '@/features/tickets/types'
 import { ApiError } from '@/lib/api'
@@ -65,6 +66,10 @@ export function TicketDetailPage() {
           <dd>{assignee}</dd>
         </div>
         <div>
+          <dt className="text-muted-foreground">Comments</dt>
+          <dd>{ticket.commentCount}</dd>
+        </div>
+        <div>
           <dt className="text-muted-foreground">Last updated</dt>
           <dd>{formatDate(ticket.updatedAt)}</dd>
         </div>
@@ -75,6 +80,7 @@ export function TicketDetailPage() {
         </h2>
         <p className="whitespace-pre-wrap">{ticket.description}</p>
       </section>
+      <CommentThread ticketId={ticket.id} />
     </main>
   )
 }

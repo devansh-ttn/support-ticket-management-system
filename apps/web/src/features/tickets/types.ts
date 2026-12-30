@@ -14,9 +14,24 @@ export type Ticket = {
   status: TicketStatus
   creatorId: string
   assignedToId: string | null
+  commentCount: number
   createdAt: string
   updatedAt: string
 }
+
+export type Comment = {
+  id: string
+  ticketId: string
+  authorId: string
+  authorName: string
+  authorRole: 'user' | 'agent' | 'admin'
+  body: string
+  createdAt: string
+}
+
+export type CommentPage = { items: Comment[]; meta: PageMeta }
+
+export const COMMENT_MAX_LENGTH = 2000
 
 export type TicketList = { items: Ticket[]; meta: PageMeta }
 
