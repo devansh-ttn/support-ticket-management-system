@@ -5,9 +5,10 @@ import type {
   Ticket,
   TicketList,
   TicketListParams,
+  TicketStatus,
 } from '@/features/tickets/types'
 import type { TicketCreateValues } from '@/features/tickets/schemas'
-import { apiGet, apiGetEnvelope, apiPost } from '@/lib/api'
+import { apiDelete, apiGet, apiGetEnvelope, apiPatch, apiPost, apiPut } from '@/lib/api'
 
 export function createTicket(values: TicketCreateValues): Promise<Ticket> {
   return apiPost<Ticket>('/tickets', values)
@@ -49,4 +50,16 @@ export function addComment(ticketId: string, body: string): Promise<Comment> {
   return apiPost<Comment>(`/tickets/${encodeURIComponent(ticketId)}/comments`, {
     body,
   })
+}
+
+export function changeStatus(id: string, status: TicketStatus): Promise<Ticket> {
+  return apiPatch<Ticket>(`/tickets/${encodeURIComponent(id)}/status`, { status })
+}
+
+export function assignTicket(id: string, assignedToId: string | null): Promise<Ticket> {
+  return apiPut<Ticket>(`/tickets/${encodeURIComponent(id)}/assignee`, { assignedToId })
+}
+
+export function deleteTicket(id: string): Promise<void> {
+  return apiDelete(`/tickets/${encodeURIComponent(id)}`)
 }

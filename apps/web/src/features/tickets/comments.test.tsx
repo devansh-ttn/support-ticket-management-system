@@ -18,6 +18,7 @@ const ticket: Ticket = {
   creatorId: testUser.id,
   assignedToId: null,
   commentCount: 1,
+  allowedTransitions: [],
   createdAt: '2026-12-29T10:00:00Z',
   updatedAt: '2026-12-29T11:00:00Z',
 }

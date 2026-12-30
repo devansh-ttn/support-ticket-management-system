@@ -78,11 +78,13 @@ async function sendEnvelope<T>(
       error?.details,
     )
   }
+  // 204 No Content (DELETE) has no envelope to read.
+  if (response.status === 204) return { success: true, data: undefined as T }
   return payload as ApiSuccess<T>
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   headers?: Record<string, string>
   /** Attach the access token and, on 401, refresh and retry once. */
@@ -147,4 +149,16 @@ export function apiGet<T>(path: string): Promise<T> {
 
 export function apiPost<T>(path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
   return apiRequest<T>(path, { ...options, method: 'POST', body })
+}
+
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return apiRequest<T>(path, { method: 'PATCH', body })
+}
+
+export function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return apiRequest<T>(path, { method: 'PUT', body })
+}
+
+export function apiDelete(path: string): Promise<void> {
+  return apiRequest<void>(path, { method: 'DELETE' })
 }

@@ -22,6 +22,7 @@ function makeTicket(n: number, overrides: Partial<Ticket> = {}): Ticket {
     creatorId: testUser.id,
     assignedToId: null,
     commentCount: 0,
+    allowedTransitions: [],
     createdAt: '2026-12-29T10:00:00Z',
     updatedAt: '2026-12-29T10:00:00Z',
     ...overrides,

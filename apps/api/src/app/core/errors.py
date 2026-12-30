@@ -5,6 +5,7 @@ from typing import Any
 from litestar import Request, Response
 from litestar.exceptions import HTTPException, ValidationException
 from litestar.status_codes import (
+    HTTP_400_BAD_REQUEST,
     HTTP_401_UNAUTHORIZED,
     HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
@@ -26,6 +27,12 @@ class AppError(Exception):
         super().__init__(message or self.message)
         self.message = message or self.message
         self.details = details
+
+
+class InvalidStatusTransitionError(AppError):
+    status_code = HTTP_400_BAD_REQUEST
+    code = "INVALID_STATUS_TRANSITION"
+    message = "This status change is not allowed"
 
 
 class UnauthenticatedError(AppError):

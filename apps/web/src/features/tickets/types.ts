@@ -15,6 +15,8 @@ export type Ticket = {
   creatorId: string
   assignedToId: string | null
   commentCount: number
+  /** Next statuses the current user may move this ticket to (empty for users and terminal). */
+  allowedTransitions: TicketStatus[]
   createdAt: string
   updatedAt: string
 }
@@ -48,6 +50,8 @@ export type TeamMember = {
   name: string
   role: 'agent' | 'admin'
 }
+
+export const TERMINAL_STATUSES: readonly TicketStatus[] = ['closed', 'cancelled']
 
 // API enum values never change; only the labels do (requirements §5.4).
 export const STATUS_LABELS: Record<TicketStatus, string> = {

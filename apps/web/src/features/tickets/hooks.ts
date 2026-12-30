@@ -9,13 +9,16 @@ import {
 
 import {
   addComment,
+  assignTicket,
+  changeStatus,
   createTicket,
+  deleteTicket,
   fetchComments,
   fetchTeam,
   fetchTicket,
   fetchTickets,
 } from '@/features/tickets/api'
-import type { Comment, CommentPage, TicketListParams } from '@/features/tickets/types'
+import type { Comment, CommentPage, TicketListParams, TicketStatus } from '@/features/tickets/types'
 
 export const ticketKeys = {
   all: ['tickets'] as const,
@@ -57,6 +60,39 @@ export function useCreateTicket() {
       queryClient.setQueryData(ticketKeys.detail(ticket.id), ticket)
       // Invalidating the `tickets` prefix also refreshes every cached list.
       void queryClient.invalidateQueries({ queryKey: ticketKeys.all })
+    },
+  })
+}
+
+/** Shared by status, assignment and delete: show the server's answer, then refetch everything. */
+function useTicketMutation<V>(id: string, mutationFn: (variables: V) => Promise<unknown>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    // Success and failure both refetch: after a 400 or 403 the cached ticket was stale.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ticketKeys.detail(id) })
+      void queryClient.invalidateQueries({ queryKey: ['tickets', 'list'] })
+    },
+  })
+}
+
+export function useChangeStatus(id: string) {
+  return useTicketMutation(id, (status: TicketStatus) => changeStatus(id, status))
+}
+
+export function useAssignTicket(id: string) {
+  return useTicketMutation(id, (assignedToId: string | null) => assignTicket(id, assignedToId))
+}
+
+export function useDeleteTicket(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => deleteTicket(id),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ticketKeys.detail(id) })
+      queryClient.removeQueries({ queryKey: ticketKeys.comments(id) })
+      void queryClient.invalidateQueries({ queryKey: ['tickets', 'list'] })
     },
   })
 }

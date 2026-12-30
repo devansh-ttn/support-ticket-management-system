@@ -5,7 +5,10 @@ from typing import Annotated, Any
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 from pydantic.alias_generators import to_camel
 
+from app.core.actor import Actor
+from app.domain.ticket_state import allowed_next
 from app.models.ticket import Ticket, TicketPriority, TicketStatus
+from app.models.user import Role
 
 # Trimmed before the length check, so whitespace-only input is rejected as too short.
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
@@ -53,6 +56,10 @@ class AssigneeUpdate(CamelModel):
     assigned_to_id: uuid.UUID | None
 
 
+class StatusUpdate(CamelModel):
+    status: TicketStatus
+
+
 class TicketOut(CamelModel):
     id: uuid.UUID
     title: str
@@ -62,11 +69,13 @@ class TicketOut(CamelModel):
     creator_id: uuid.UUID
     assigned_to_id: uuid.UUID | None
     comment_count: int
+    # Next statuses this caller may move the ticket to: empty for users and terminal tickets.
+    allowed_transitions: list[TicketStatus]
     created_at: datetime
     updated_at: datetime
 
     @classmethod
-    def from_ticket(cls, ticket: Ticket, comment_count: int = 0) -> "TicketOut":
+    def from_ticket(cls, ticket: Ticket, actor: Actor, comment_count: int = 0) -> "TicketOut":
         return cls(
             id=ticket.id,
             title=ticket.title,
@@ -76,6 +85,9 @@ class TicketOut(CamelModel):
             creator_id=ticket.creator_id,
             assigned_to_id=ticket.assignee_id,
             comment_count=comment_count,
+            allowed_transitions=[]
+            if actor.role is Role.USER
+            else list(allowed_next(ticket.status)),
             created_at=ticket.created_at,
             updated_at=ticket.updated_at,
         )
