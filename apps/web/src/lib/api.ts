@@ -162,3 +162,48 @@ export function apiPut<T>(path: string, body: unknown): Promise<T> {
 export function apiDelete(path: string): Promise<void> {
   return apiRequest<void>(path, { method: 'DELETE' })
 }
+
+function filenameFrom(response: Response): string {
+  const match = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')
+  return match?.[1] ?? 'download.csv'
+}
+
+async function fetchBlob(path: string): Promise<Response> {
+  let response: Response
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    })
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server')
+  }
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as ErrorEnvelope | null
+    throw new ApiError(
+      response.status,
+      payload?.error?.code ?? 'UNKNOWN_ERROR',
+      payload?.error?.message ?? `Request failed with status ${response.status}`,
+      payload?.error?.details,
+    )
+  }
+  return response
+}
+
+/** Authenticated file download: a plain link can't carry the in-memory access token. */
+export async function apiDownload(path: string): Promise<{ blob: Blob; filename: string }> {
+  let response: Response
+  try {
+    response = await fetchBlob(path)
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error
+    try {
+      await refreshSession()
+    } catch {
+      accessToken = null
+      sessionLostHandler?.()
+      throw error
+    }
+    response = await fetchBlob(path)
+  }
+  return { blob: await response.blob(), filename: filenameFrom(response) }
+}

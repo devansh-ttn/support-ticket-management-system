@@ -49,10 +49,10 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [x] `search` matches title and description case-insensitively, with `%` and `_` treated literally _(`apps/api/tests/integration/test_ticket_listing.py::test_search_matches_title_or_description_case_insensitively`, `::test_wildcards_in_search_match_literally`, `::test_lone_wildcard_does_not_match_everything`)_
 - [x] `status` and `priority` filters work alone and combined. Filters never escape the visibility scope _(`apps/api/tests/integration/test_ticket_listing.py::test_multi_value_status_and_priority_filters`, `::test_user_sees_only_created_or_assigned_even_with_filters_and_search`)_
 - [x] `GET /tickets/stats` returns total plus breakdown by status and priority for the actor's scope _(`apps/api/tests/integration/test_ticket_stats.py::test_staff_see_counts_over_all_tickets`, `::test_user_sees_only_created_or_assigned`, `::test_empty_scope_returns_zero_filled_breakdowns`)_
-- [ ] `GET /tickets/export` exports only tickets **created by** the current user, for every role
-- [ ] Export with zero tickets returns a valid CSV with headers only
-- [ ] Export has correct headers, UTF-8 BOM, RFC 4180 quoting, neutralised `= + - @` cells, and streams without loading all rows
-- [ ] `/tickets/stats` and `/tickets/export` are not shadowed by `/tickets/{id}` _(stats done: `apps/api/tests/integration/test_ticket_stats.py::test_stats_is_not_shadowed_by_ticket_id_route`; export is a later phase)_
+- [x] `GET /tickets/export` exports only tickets **created by** the current user, for every role _(`apps/api/tests/integration/test_ticket_export.py::test_every_role_exports_only_tickets_it_created`)_
+- [x] Export with zero tickets returns a valid CSV with headers only _(`apps/api/tests/integration/test_ticket_export.py::test_zero_tickets_is_headers_only`)_
+- [x] Export has correct headers, UTF-8 BOM, RFC 4180 quoting, neutralised `= + - @` cells, and streams without loading all rows _(`apps/api/tests/integration/test_ticket_export.py::test_headers_and_content_type`, `::test_quoting_and_injection_are_applied_to_cells`, `::test_streams_large_export_in_batches`; `apps/api/tests/unit/test_csv_writer.py`)_
+- [x] `/tickets/stats` and `/tickets/export` are not shadowed by `/tickets/{id}` _(`apps/api/tests/integration/test_ticket_stats.py::test_stats_is_not_shadowed_by_ticket_id_route`, `apps/api/tests/integration/test_ticket_export.py::test_export_route_is_not_shadowed_by_ticket_id`)_
 
 ### Comments (FR-24, 25)
 - [x] Users who can see a ticket can list its comments (oldest first, paginated) and add comments _(`apps/api/tests/integration/test_comments_api.py::test_oldest_first_with_author_names_and_only_this_ticket`, `::test_pagination_and_cap`, `::test_staff_can_read_and_write_on_any_ticket`, `::test_assigned_user_can_comment`, `apps/web/src/features/tickets/comments.test.tsx`)_
@@ -69,7 +69,7 @@ Tick a box only when it is verified by an automated test or a documented manual 
 - [ ] Dark mode toggle persists and causes no flash on reload _(persistence and system preference: `apps/web/src/features/theme/theme.test.tsx`; no-flash on a real reload not checked in a browser, so left open)_
 - [ ] Responsive at 360, 768 and 1280px, with a mobile navigation drawer _(drawer toggle tested in `dashboard.test.tsx`; manual 360/768/1280px checks not run, so left open)_
 - [ ] Status labels show "Pending" (resolved) and "Completed" (closed) while the API values stay unchanged
-- [ ] Export button downloads the CSV
+- [x] Export button downloads the CSV _(`apps/web/src/features/tickets/ticket-list.test.tsx`, mocked download; not checked in a real browser)_
 
 ## Validation
 - [x] Email format valid and unique (case-insensitive) _(`apps/api/tests/integration/test_auth_api.py::test_register_validation_returns_422`, `::test_register_duplicate_email_is_409_case_insensitive`)_

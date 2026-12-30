@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { paramsFromUrl, paramsToUrl } from '@/features/tickets/list-params'
-import { useTickets } from '@/features/tickets/hooks'
+import { useExportTickets, useTickets } from '@/features/tickets/hooks'
 import {
   PRIORITIES,
   PRIORITY_LABELS,
@@ -128,11 +128,28 @@ export function TicketList() {
     setSearchParams(paramsToUrl({ ...params, ...(resetPage ? { page: 1 } : {}), ...changes }))
   }
 
+  const exportCsv = useExportTickets()
+
   const filtered = Boolean(params.search || params.status.length || params.priority.length)
 
   return (
     <section aria-label="Tickets" className="space-y-4">
       <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={exportCsv.isPending}
+            onClick={() => exportCsv.mutate(params)}
+          >
+            {exportCsv.isPending ? 'Exporting…' : 'Export CSV'}
+          </Button>
+        </div>
+        {exportCsv.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            Could not export tickets. Please try again.
+          </p>
+        )}
         <ChipGroup
           label="Status"
           options={STATUSES}

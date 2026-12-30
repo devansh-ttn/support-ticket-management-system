@@ -1,12 +1,16 @@
 import uuid
-from typing import Annotated
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
 
-from litestar import Controller, delete, get, patch, post, put
+from litestar import Controller, Request, delete, get, patch, post, put
 from litestar.di import NamedDependency
 from litestar.params import Body, FromPath, QueryParameter
+from litestar.response import Stream
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
+from app.core.clock import utcnow
+from app.core.config import Settings
 from app.routers.responses import error_responses
 from app.schemas.common import Envelope, PagedEnvelope, PageMeta
 from app.schemas.ticket import (
@@ -90,6 +94,61 @@ class TicketController(Controller):
         db_session: NamedDependency[AsyncSession],
     ) -> Envelope[TicketStats]:
         return Envelope(data=await TicketService(db_session).stats(actor))
+
+    @get(
+        "/export",
+        summary="Export My Created Tickets as CSV (Streamed)",
+        responses=error_responses(401, 422),
+        media_type="text/csv",
+    )
+    async def export(
+        self,
+        request: Request[Any, Any, Any],
+        actor: NamedDependency[Actor],
+        settings: NamedDependency[Settings],
+        search: Annotated[
+            str | None, QueryParameter(description="Case-insensitive match on title or description")
+        ] = None,
+        status: Annotated[
+            list[str] | None, QueryParameter(description="Repeated or comma-separated statuses")
+        ] = None,
+        priority: Annotated[
+            list[str] | None, QueryParameter(description="Repeated or comma-separated priorities")
+        ] = None,
+    ) -> Stream:
+        ticket_filter, _ = parse_ticket_query(
+            page=1, page_size=1, search=search, status=status, priority=priority
+        )
+        # The injected `db_session` is closed before a streamed body is sent, so the export
+        # owns a session for the life of the stream. It only reads: no commit needed.
+        session: AsyncSession = request.app.state.session_factory()
+        try:
+            chunks = TicketService(session).export_csv(
+                actor,
+                ticket_filter,
+                max_rows=settings.export_max_rows,
+                statement_timeout_ms=settings.export_statement_timeout_ms,
+            )
+            # Pull the first chunk now: a failure here is still a normal error envelope.
+            first = await anext(chunks)
+        except BaseException:
+            await session.close()
+            raise
+
+        async def body() -> AsyncIterator[bytes]:
+            try:
+                yield first.encode()
+                async for chunk in chunks:
+                    yield chunk.encode()
+            finally:
+                await session.close()
+
+        filename = f"tickets-{utcnow():%Y%m%d}.csv"
+        return Stream(
+            body(),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
 
     @get(
         "/{ticket_id:str}",

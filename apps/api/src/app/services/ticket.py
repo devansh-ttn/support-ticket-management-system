@@ -1,10 +1,11 @@
 import uuid
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
+from app.core.csv_writer import BOM, encode_rows
 from app.core.errors import (
     ForbiddenError,
     InvalidStatusTransitionError,
@@ -22,6 +23,22 @@ from app.services.permissions import ensure_admin, ensure_staff
 
 TICKET_NOT_FOUND = "Ticket not found"
 ASSIGNABLE_ROLES = (Role.AGENT, Role.ADMIN)
+
+
+EXPORT_BATCH_SIZE = 1000
+EXPORT_COLUMNS = ("ID", "Title", "Description", "Status", "Priority", "Created At", "Updated At")
+
+
+def _export_row(ticket: Ticket) -> tuple[str, ...]:
+    return (
+        str(ticket.id),
+        ticket.title,
+        ticket.description,
+        ticket.status.value,
+        ticket.priority.value,
+        ticket.created_at.isoformat(),
+        ticket.updated_at.isoformat(),
+    )
 
 
 def visibility_scope(actor: Actor) -> uuid.UUID | None:
@@ -61,6 +78,35 @@ class TicketService:
         return await self.tickets.list(
             participant_id=visibility_scope(actor), ticket_filter=ticket_filter, page=page
         )
+
+    async def export_csv(
+        self,
+        actor: Actor,
+        ticket_filter: TicketFilter,
+        *,
+        batch_size: int = EXPORT_BATCH_SIZE,
+        max_rows: int,
+        statement_timeout_ms: int,
+    ) -> AsyncIterator[str]:
+        """CSV text chunks of the tickets the actor **created** (every role, FR-23).
+
+        Deliberately narrower than the visibility scope: assigned-only tickets are excluded.
+        The first chunk is the BOM, the header and the first batch, so a database error
+        surfaces before the response starts and can still use the error envelope.
+        """
+        batches = self.tickets.stream(
+            creator_id=actor.id,
+            ticket_filter=ticket_filter,
+            batch_size=batch_size,
+            max_rows=max_rows,
+            statement_timeout_ms=statement_timeout_ms,
+        )
+        head = BOM + encode_rows([EXPORT_COLUMNS], guard=False)
+        async for batch in batches:
+            yield head + encode_rows(_export_row(t) for t in batch)
+            head = ""
+        if head:  # no tickets: a valid file with the header only
+            yield head
 
     async def stats(self, actor: Actor) -> TicketStats:
         """Totals and breakdowns over the actor's visibility scope (FR-22)."""
