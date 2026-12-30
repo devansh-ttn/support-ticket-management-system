@@ -39,6 +39,10 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=70
+      - name: Dependency audit (pip-audit)
+        run: |
+          uv export --frozen --no-dev --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --disable-pip
 
   frontend:
     runs-on: ubuntu-latest
@@ -60,6 +64,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm audit --prod
 
   docker:
     runs-on: ubuntu-latest
@@ -67,3 +72,21 @@ jobs:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
       - run: docker compose build
+      - name: Build production images
+        run: |
+          docker build -f docker/api.Dockerfile --target runtime -t tickets-api:ci .
+          docker build -f docker/web.Dockerfile --target runtime -t tickets-web:ci .
+      - name: Validate production compose file
+        run: |
+          printf 'POSTGRES_PASSWORD=ci\nSECRET_KEY=%s\n' "$(openssl rand -hex 32)" > "$RUNNER_TEMP/prod.env"
+          docker compose -f docker-compose.prod.yml --env-file "$RUNNER_TEMP/prod.env" config -q
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
