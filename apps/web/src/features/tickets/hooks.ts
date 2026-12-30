@@ -13,6 +13,7 @@ import {
   changeStatus,
   createTicket,
   deleteTicket,
+  exportTicketsCsv,
   fetchComments,
   fetchStats,
   fetchTeam,
@@ -157,4 +158,8 @@ export function useAddComment(
       void queryClient.invalidateQueries({ queryKey: ['tickets', 'list'] })
     },
   })
+}
+
+export function useExportTickets() {
+  return useMutation({ mutationFn: (params: TicketListParams) => exportTicketsCsv(params) })
 }

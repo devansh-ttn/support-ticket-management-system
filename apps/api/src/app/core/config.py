@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     # Per client IP, shared by login and register.
     auth_rate_limit_per_minute: int = Field(default=10, gt=0)
 
+    # CSV export: hard row cap and per-query statement timeout (ms) so one export can't hog the DB.
+    export_max_rows: int = Field(default=100_000, gt=0)
+    export_statement_timeout_ms: int = Field(default=30_000, gt=0)
+
     # Dev/demo seed accounts, "email:role:Full Name" entries separated by commas.
     seed_users: str = (
         "admin@example.com:admin:Admin User,"

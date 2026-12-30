@@ -9,7 +9,15 @@ import type {
   TicketStatus,
 } from '@/features/tickets/types'
 import type { TicketCreateValues } from '@/features/tickets/schemas'
-import { apiDelete, apiGet, apiGetEnvelope, apiPatch, apiPost, apiPut } from '@/lib/api'
+import {
+  apiDelete,
+  apiDownload,
+  apiGet,
+  apiGetEnvelope,
+  apiPatch,
+  apiPost,
+  apiPut,
+} from '@/lib/api'
 
 export function createTicket(values: TicketCreateValues): Promise<Ticket> {
   return apiPost<Ticket>('/tickets', values)
@@ -41,6 +49,20 @@ export function listQueryString({
   if (priority.length) query.set('priority', priority.join(','))
   if (pageSize) query.set('pageSize', String(pageSize))
   return query.toString()
+}
+
+/** Downloads the caller's created tickets as CSV, honouring the current filters (FR-23). */
+export async function exportTicketsCsv(params: TicketListParams): Promise<void> {
+  const query = listQueryString({ ...params, page: 1, pageSize: undefined })
+  const { blob, filename } = await apiDownload(`/tickets/export${query ? `?${query}` : ''}`)
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
 }
 
 export async function fetchTickets(params: TicketListParams): Promise<TicketList> {

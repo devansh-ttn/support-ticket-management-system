@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { axe } from 'vitest-axe'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import { App } from '@/app/App'
 import { SEARCH_DEBOUNCE_MS } from '@/components/HeaderSearch'
@@ -202,4 +202,57 @@ test('a skeleton shows while the first page loads', async () => {
   renderAt('/')
   expect(await screen.findByRole('status', { name: 'Loading tickets' })).toBeInTheDocument()
   expect(await screen.findByRole('table')).toBeInTheDocument()
+})
+
+test('export button downloads my tickets as CSV with the current filters', async () => {
+  mockExistingSession()
+  mockList([makeTicket(1)])
+  const requests: URL[] = []
+  server.use(
+    http.get('*/api/v1/tickets/export', ({ request }) => {
+      requests.push(new URL(request.url))
+      return new HttpResponse('\ufeffID,Title\r\n', {
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="tickets-20261230.csv"',
+        },
+      })
+    }),
+  )
+  const createObjectURL = vi.fn(() => 'blob:mock')
+  const revokeObjectURL = vi.fn()
+  Object.assign(URL, { createObjectURL, revokeObjectURL })
+  const clicked: string[] = []
+  const click = vi
+    .spyOn(HTMLAnchorElement.prototype, 'click')
+    .mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this.download)
+    })
+
+  renderAt('/?status=open')
+  await userEvent.click(await screen.findByRole('button', { name: 'Export CSV' }))
+
+  await waitFor(() => expect(clicked).toEqual(['tickets-20261230.csv']))
+  expect(requests[0]?.searchParams.get('status')).toBe('open')
+  expect(requests[0]?.searchParams.has('page')).toBe(false)
+  expect(createObjectURL).toHaveBeenCalledOnce()
+  expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  click.mockRestore()
+})
+
+test('export failure shows an error and re-enables the button', async () => {
+  mockExistingSession()
+  mockList([makeTicket(1)])
+  server.use(
+    http.get('*/api/v1/tickets/export', () =>
+      fail(500, 'INTERNAL_ERROR', 'Unexpected error'),
+    ),
+  )
+
+  renderAt('/')
+  await userEvent.click(await screen.findByRole('button', { name: 'Export CSV' }))
+
+  expect(await screen.findByText('Could not export tickets. Please try again.')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Export CSV' })).toBeEnabled()
 })

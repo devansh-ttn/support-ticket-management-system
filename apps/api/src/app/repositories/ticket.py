@@ -1,8 +1,8 @@
 import uuid
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from typing import Any, NamedTuple
 
-from sqlalchemy import Select, func, select, true
+from sqlalchemy import Select, func, select, true, tuple_
 
 from app.models.comment import Comment
 from app.models.ticket import Ticket, TicketPriority, TicketStatus
@@ -76,6 +76,45 @@ class TicketRepository(BaseRepository[Ticket]):
         items = [TicketRow(row[0], row[1]) for row in result.all()]
         return items, total or 0
 
+    async def stream(
+        self,
+        *,
+        creator_id: uuid.UUID,
+        ticket_filter: TicketFilter,
+        batch_size: int,
+        max_rows: int,
+        statement_timeout_ms: int,
+    ) -> AsyncIterator[Sequence[Ticket]]:
+        """Tickets created by `creator_id`, newest first, in keyset batches (no OFFSET, no cursor).
+
+        Each batch is its own short query and is detached from the session afterwards, so
+        memory stays at one batch however large the export is. Stops after `max_rows`.
+        """
+        # Parameters can't be bound in SET, so use set_config(..., is_local=true).
+        await self.session.execute(
+            select(func.set_config("statement_timeout", str(statement_timeout_ms), True))
+        )
+        base = self._scoped_and_filtered(
+            select(Ticket), None, ticket_filter, creator_id=creator_id
+        ).order_by(Ticket.created_at.desc(), Ticket.id.desc())
+        last: Ticket | None = None
+        remaining = max_rows
+        while remaining > 0:
+            stmt = base.limit(min(batch_size, remaining))
+            if last is not None:
+                stmt = stmt.where(
+                    tuple_(Ticket.created_at, Ticket.id) < tuple_(last.created_at, last.id)
+                )
+            batch = (await self.session.scalars(stmt)).all()
+            if not batch:
+                return
+            self.session.expunge_all()
+            yield batch
+            if len(batch) < batch_size:
+                return
+            last = batch[-1]
+            remaining -= len(batch)
+
     async def comment_count(self, ticket_id: uuid.UUID) -> int:
         count = await self.session.scalar(
             select(func.count(Comment.id)).where(Comment.ticket_id == ticket_id)
@@ -103,8 +142,14 @@ class TicketRepository(BaseRepository[Ticket]):
 
     @staticmethod
     def _scoped_and_filtered(
-        stmt: Select[Any], participant_id: uuid.UUID | None, ticket_filter: TicketFilter
+        stmt: Select[Any],
+        participant_id: uuid.UUID | None,
+        ticket_filter: TicketFilter,
+        *,
+        creator_id: uuid.UUID | None = None,
     ) -> Select[Any]:
+        if creator_id is not None:
+            stmt = stmt.where(Ticket.creator_id == creator_id)
         if participant_id is not None:
             stmt = stmt.where(
                 (Ticket.creator_id == participant_id) | (Ticket.assignee_id == participant_id)
