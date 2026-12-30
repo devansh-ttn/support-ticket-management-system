@@ -1,4 +1,6 @@
 import type {
+  Comment,
+  CommentPage,
   TeamMember,
   Ticket,
   TicketList,
@@ -33,4 +35,18 @@ export async function fetchTickets(params: TicketListParams): Promise<TicketList
   const { data, meta } = await apiGetEnvelope<Ticket[]>(`/tickets${query ? `?${query}` : ''}`)
   if (!meta) throw new Error('Ticket list response is missing pagination meta')
   return { items: data, meta }
+}
+
+export async function fetchComments(ticketId: string, page: number): Promise<CommentPage> {
+  const { data, meta } = await apiGetEnvelope<Comment[]>(
+    `/tickets/${encodeURIComponent(ticketId)}/comments?page=${page}`,
+  )
+  if (!meta) throw new Error('Comment list response is missing pagination meta')
+  return { items: data, meta }
+}
+
+export function addComment(ticketId: string, body: string): Promise<Comment> {
+  return apiPost<Comment>(`/tickets/${encodeURIComponent(ticketId)}/comments`, {
+    body,
+  })
 }

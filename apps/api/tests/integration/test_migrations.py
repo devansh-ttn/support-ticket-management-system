@@ -13,13 +13,13 @@ def test_upgrade_downgrade_upgrade(scratch_database: str) -> None:
     config = alembic_config(scratch_database)
 
     command.upgrade(config, "head")
-    assert _app_tables(scratch_database) == {"users", "sessions", "tickets"}
+    assert _app_tables(scratch_database) == {"users", "sessions", "tickets", "comments"}
 
     command.downgrade(config, "base")
     assert _app_tables(scratch_database) == set()
 
     command.upgrade(config, "head")
-    assert _app_tables(scratch_database) == {"users", "sessions", "tickets"}
+    assert _app_tables(scratch_database) == {"users", "sessions", "tickets", "comments"}
 
 
 def test_models_match_migrations(scratch_database: str) -> None:

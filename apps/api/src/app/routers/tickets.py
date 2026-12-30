@@ -63,7 +63,7 @@ class TicketController(Controller):
         )
         tickets, total = await TicketService(db_session).list(actor, ticket_filter, page_query)
         return PagedEnvelope(
-            data=[TicketOut.from_ticket(t) for t in tickets],
+            data=[TicketOut.from_ticket(t, count) for t, count in tickets],
             meta=PageMeta(
                 page=page_query.number,
                 page_size=page_query.size,
@@ -83,8 +83,10 @@ class TicketController(Controller):
         actor: NamedDependency[Actor],
         db_session: NamedDependency[AsyncSession],
     ) -> Envelope[TicketOut]:
-        ticket = await TicketService(db_session).get(actor, ticket_id)
-        return Envelope(data=TicketOut.from_ticket(ticket))
+        service = TicketService(db_session)
+        ticket = await service.get(actor, ticket_id)
+        count = await service.comment_count(ticket.id)
+        return Envelope(data=TicketOut.from_ticket(ticket, count))
 
     @patch(
         "/{ticket_id:str}",
@@ -98,8 +100,10 @@ class TicketController(Controller):
         actor: NamedDependency[Actor],
         db_session: NamedDependency[AsyncSession],
     ) -> Envelope[TicketOut]:
-        ticket = await TicketService(db_session).update(actor, ticket_id, data.changes())
-        return Envelope(data=TicketOut.from_ticket(ticket))
+        service = TicketService(db_session)
+        ticket = await service.update(actor, ticket_id, data.changes())
+        count = await service.comment_count(ticket.id)
+        return Envelope(data=TicketOut.from_ticket(ticket, count))
 
     @put(
         "/{ticket_id:str}/assignee",
@@ -113,5 +117,7 @@ class TicketController(Controller):
         actor: NamedDependency[Actor],
         db_session: NamedDependency[AsyncSession],
     ) -> Envelope[TicketOut]:
-        ticket = await TicketService(db_session).assign(actor, ticket_id, data.assigned_to_id)
-        return Envelope(data=TicketOut.from_ticket(ticket))
+        service = TicketService(db_session)
+        ticket = await service.assign(actor, ticket_id, data.assigned_to_id)
+        count = await service.comment_count(ticket.id)
+        return Envelope(data=TicketOut.from_ticket(ticket, count))

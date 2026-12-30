@@ -17,6 +17,10 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString()
 }
 
+function commentLabel(count: number) {
+  return `${count} ${count === 1 ? 'comment' : 'comments'}`
+}
+
 function toggle<T>(values: T[], value: T): T[] {
   return values.includes(value) ? values.filter((v) => v !== value) : [...values, value]
 }
@@ -72,6 +76,7 @@ function TicketTable({ tickets }: { tickets: Ticket[] }) {
           <th className="py-2 pr-3 font-medium">Title</th>
           <th className="px-3 py-2 font-medium">Status</th>
           <th className="px-3 py-2 font-medium">Priority</th>
+          <th className="px-3 py-2 font-medium">Comments</th>
           <th className="px-3 py-2 font-medium">Created</th>
         </tr>
       </thead>
@@ -85,6 +90,7 @@ function TicketTable({ tickets }: { tickets: Ticket[] }) {
             </td>
             <td className="px-3 py-2">{STATUS_LABELS[ticket.status]}</td>
             <td className="px-3 py-2">{PRIORITY_LABELS[ticket.priority]}</td>
+            <td className="px-3 py-2">{ticket.commentCount}</td>
             <td className="px-3 py-2">{formatDate(ticket.createdAt)}</td>
           </tr>
         ))}
@@ -103,7 +109,7 @@ function TicketCards({ tickets }: { tickets: Ticket[] }) {
           </Link>
           <p className="mt-1 text-sm text-muted-foreground">
             {STATUS_LABELS[ticket.status]} · {PRIORITY_LABELS[ticket.priority]} ·{' '}
-            {formatDate(ticket.createdAt)}
+            {formatDate(ticket.createdAt)} · {commentLabel(ticket.commentCount)}
           </p>
         </li>
       ))}

@@ -2,6 +2,7 @@ import itertools
 from datetime import timedelta
 
 from app.core.security import create_access_token, hash_password
+from app.models.comment import Comment
 from app.models.ticket import Ticket, TicketPriority, TicketStatus
 from app.models.user import Role, User
 
@@ -46,6 +47,11 @@ def make_ticket(
         creator_id=creator.id,
         assignee_id=assignee.id if assignee else None,
     )
+
+
+def make_comment(*, ticket: Ticket, author: User, body: str | None = None) -> Comment:
+    n = next(_counter)
+    return Comment(ticket_id=ticket.id, author_id=author.id, body=body or f"Comment number {n}")
 
 
 def auth_headers(user: User) -> dict[str, str]:

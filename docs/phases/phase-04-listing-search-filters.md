@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented, PR open. Backend (268 tests, 99% coverage), frontend (60 tests), lint and types pass. The comment count is deferred to Phase 5. Not done: the HTTP-level p95 on 100k rows (only DB-level `EXPLAIN ANALYZE` was run), manual 360/768/1280px browser checks, CI and merge. |
+| **Status** | Implemented on the working tree, not committed or merged. Backend (268 tests, 99% coverage), frontend (60 tests), lint and types pass. Comment count was added in Phase 5. Not done: the HTTP-level p95 on 100k rows (only DB-level `EXPLAIN ANALYZE` was run), manual 360/768/1280px browser checks, CI and merge. |
 | **Depends on** | Phase 3 |
 | **Branch** | `phase-4-listing` |
 | **Requirements covered** | FR-20, FR-21, FR-28, NFR-5 |
@@ -21,7 +21,7 @@ Users can browse their tickets (agents and admins, all tickets) with pagination,
 - [x] Search on title and description with `ILIKE`. Escape `%` and `_`. Migration adds `pg_trgm` and GIN trigram indexes
 - [x] Service applies visibility scope **before** filters
 - [x] `GET /api/v1/tickets` returns `data: [...]` and `meta {page, pageSize, total, totalPages}`
-- [ ] Include comment count in list items without N+1 (aggregate join). Deferred to Phase 5: there is no `comments` table yet
+- [x] Include comment count in list items without N+1 (aggregate join). Added in Phase 5 as a correlated count subquery in the same statement (`test_comments_api.py::test_comment_count_on_detail_list_and_after_comment`; `test_ticket_listing.py::test_listing_uses_a_constant_number_of_queries` still passes)
 ### Frontend
 - [x] Ticket list page: table on desktop and cards on small screens (initial pass)
 - [x] Debounced header search box, status and priority filter bar, pagination
